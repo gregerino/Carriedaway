@@ -791,6 +791,26 @@ h2 small {
 }
 @keyframes flap { from { transform: scaleX(1); } to { transform: scaleX(0.35); } }
 
+/* Flygande julgranar: från höger till vänster, gungar och glöder grönt/guld */
+.flyer-tree {
+  left: auto;
+  right: -60px;
+  filter: drop-shadow(0 0 8px rgba(46, 204, 143, 0.85)) drop-shadow(0 0 4px rgba(247, 201, 72, 0.8));
+  animation-name: flyRev;
+}
+.flyer-tree span { animation: treeSway 1.4s ease-in-out infinite alternate; }
+@keyframes flyRev {
+  0% { transform: translate(0, 0) rotate(-6deg); }
+  25% { transform: translate(-28vw, 5vh) rotate(8deg); }
+  50% { transform: translate(-55vw, -4vh) rotate(-10deg); }
+  75% { transform: translate(-80vw, 7vh) rotate(6deg); }
+  100% { transform: translate(calc(-100vw - 120px), -2vh) rotate(-4deg); }
+}
+@keyframes treeSway {
+  from { transform: rotate(-14deg) scale(1); }
+  to { transform: rotate(14deg) scale(1.15); }
+}
+
 /* Fotovägg */
 .photowall h2 small { font-weight: 700; }
 .polaroids { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 4px 6px 6px; }

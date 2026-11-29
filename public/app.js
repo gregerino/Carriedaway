@@ -564,7 +564,7 @@
     el.classList.remove("closing");
     window.XmasAudio.whistle();
     window.XmasFx.burst(innerWidth / 2, innerHeight / 2, "#ff7ad9");
-    for (let i = 0; i < 3; i++) setTimeout(() => window.XmasFx.butterfly(), i * 250);
+    for (let i = 0; i < 3; i++) setTimeout(() => window.XmasFx.mixed(), i * 250);
     clearTimeout(celebrateLead.timer);
     celebrateLead.timer = setTimeout(closeLead, 3800);
   }
@@ -734,7 +734,7 @@
     for (let i = 0; i < 14; i++) {
       setTimeout(() => window.XmasFx.burst(Math.random() * innerWidth, innerHeight * (0.1 + Math.random() * 0.5), colors[i % colors.length]), i * 280);
     }
-    for (let i = 0; i < 24; i++) setTimeout(() => window.XmasFx.butterfly(), i * 120);
+    for (let i = 0; i < 24; i++) setTimeout(() => window.XmasFx.mixed(), i * 120);
 
     clearTimeout(prophecyEvent.timer);
     prophecyEvent.timer = setTimeout(closeProphecyEvent, 8000);
@@ -1029,7 +1029,7 @@
     try { localStorage.setItem(CROWN_KEY, state.today); } catch {}
     const fire = () => {
       window.XmasFx.burst(innerWidth * (0.2 + Math.random() * 0.6), innerHeight * 0.4, "#f7c948");
-      window.XmasFx.butterfly();
+      window.XmasFx.mixed();
     };
     fire();
     for (let i = 1; i < 6; i++) setTimeout(fire, i * 450);
@@ -1081,7 +1081,7 @@
     applyMariahMode();
     if (mariahMode) {
       window.XmasAudio.whistle();
-      for (let i = 0; i < 8; i++) setTimeout(() => window.XmasFx.butterfly(), i * 150);
+      for (let i = 0; i < 8; i++) setTimeout(() => window.XmasFx.mixed(), i * 150);
       window.XmasFx.burst(innerWidth / 2, 80, "#ff7ad9");
       peek("Mariah-läge aktiverat 💅", 3200, 0);
     } else {

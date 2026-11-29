@@ -220,22 +220,30 @@
     el.addEventListener("animationend", () => el.remove());
   }
 
-  /* ---------- Fjärilar – Mariahs signatur ---------- */
-  function butterfly() {
+  /* ---------- Flygare: fjärilar (Mariahs signatur) och julgranar ---------- */
+  // Fjärilarna flaxar från vänster till höger, julgranarna gungar från höger till vänster.
+  function flyer(kind) {
     if (reduced || document.hidden) return;
+    const tree = kind === "tree";
     const el = document.createElement("div");
-    el.className = "butterfly";
-    el.innerHTML = "<span>🦋</span>";
+    el.className = tree ? "butterfly flyer-tree" : "butterfly";
+    el.innerHTML = `<span>${tree ? "🎄" : "🦋"}</span>`;
     el.style.top = `${10 + Math.random() * 70}vh`;
     el.style.setProperty("--dur", `${11 + Math.random() * 7}s`);
     document.body.appendChild(el);
-    el.addEventListener("animationend", (e) => { if (e.animationName === "fly") el.remove(); });
+    el.addEventListener("animationend", (e) => {
+      if (e.animationName === "fly" || e.animationName === "flyRev") el.remove();
+    });
   }
-  (function scheduleButterfly() {
-    // I det hemliga Mariah-läget kommer fjärilarna fyra gånger så ofta
+  const butterfly = () => flyer("butterfly");
+  const tree = () => flyer("tree");
+  const mixed = () => (Math.random() < 0.5 ? butterfly() : tree());
+
+  (function scheduleFlyers() {
+    // I det hemliga Mariah-läget kommer de fyra gånger så ofta
     const rate = document.body.classList.contains("mariah-mode") ? 4 : 1;
-    setTimeout(() => { butterfly(); scheduleButterfly(); }, (7000 + Math.random() * 9000) / rate);
+    setTimeout(() => { mixed(); scheduleFlyers(); }, (5000 + Math.random() * 7000) / rate);
   })();
 
-  window.XmasFx = { burst, floatText, butterfly };
+  window.XmasFx = { burst, floatText, butterfly, tree, mixed };
 })();
