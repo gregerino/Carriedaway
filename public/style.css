@@ -1211,6 +1211,35 @@ body.mariah-mode {
   .crown-stats { grid-template-columns: repeat(2, 1fr); }
 }
 
+/* ================= Pushnotiser ================= */
+.notify-card { width: min(460px, 100%); }
+.notify-help { margin: 0 0 12px; font-size: 14px; line-height: 1.45; opacity: 0.9; }
+.notify-status {
+  min-height: 2.8em;
+  margin: 4px 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  background: rgba(255, 255, 255, 0.08);
+}
+.notify-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.notify-btn {
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 999px;
+  font: 900 15px "Nunito", sans-serif;
+  color: var(--night);
+  background: var(--gold);
+  cursor: pointer;
+}
+.notify-btn.ghost { color: var(--snow); background: transparent; border: 2px solid rgba(255, 255, 255, 0.3); }
+.notify-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.notify-btn[hidden] { display: none; }
+.notify-ios { margin: 14px 0 0; padding: 10px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45; text-align: left; background: rgba(255, 122, 217, 0.12); border: 1px dashed rgba(255, 122, 217, 0.45); }
+.notify-ios[hidden] { display: none; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

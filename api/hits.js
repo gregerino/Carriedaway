@@ -1,17 +1,14 @@
-import { Redis } from "@upstash/redis";
+import { redis, PLAYERS, DEFAULT_NAMES, NAMES_KEY } from "./_redis.js";
+import { sendToPlayer } from "./_push.js";
 
-// Vercel-marketplace-integrationen för Upstash sätter KV_REST_API_*;
-// en direktkopplad Upstash-databas sätter UPSTASH_REDIS_REST_*. Stöd båda.
-const redis = new Redis({
-  url: process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL,
-  token: process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN,
-});
-
-const PLAYERS = ["p1", "p2"];
-const DEFAULT_NAMES = { p1: "Marcus", p2: "Gustaf" };
 const TZ = "Europe/Stockholm";
 // Platser man kan ha hört låten på (måste matcha PLACES i public/app.js)
 const PLACES = ["mat", "radio", "stream", "jobb", "fest", "bil", "tv", "butik", "annat"];
+// Till notiserna: "Gustaf hörde den i mataffären 🛒"
+const PLACE_TEXT = {
+  mat: "i mataffären 🛒", radio: "på radion 📻", stream: "på Spotify 🎧", jobb: "på jobbet 💼",
+  fest: "på en fest 🎉", bil: "i bilen 🚗", tv: "på TV 📺", butik: "i en butik 🏬", annat: "någonstans ❓",
+};
 const MAX_WHISTLE_MS = 120_000;
 
 /** Dagens datum i svensk tid som { year, month, day, iso }. */
@@ -49,7 +46,7 @@ const keys = (year) => ({
   places: `mariahton:${year}:places`,
   whistle: `mariahton:${year}:whistle`,
   log: `mariahton:${year}:log`,
-  names: "mariahton:names",
+  names: NAMES_KEY,
 });
 
 const toNumbers = (obj) => Object.fromEntries(Object.entries(obj ?? {}).map(([f, v]) => [f, Number(v)]));
@@ -77,6 +74,27 @@ async function readState(comp, today) {
     whistle: Object.fromEntries(PLAYERS.map((p) => [p, Number(whistle?.[p] ?? 0)])),
     log: (log ?? []).map(parse),
   };
+}
+
+// Pushnotis till den andra spelarens enheter. Får aldrig stoppa själva registreringen.
+async function notifyOpponent(player, place, state) {
+  const other = player === "p1" ? "p2" : "p1";
+  const { names, counts } = state;
+  const leader = counts.p1 === counts.p2 ? null : counts.p1 < counts.p2 ? "p1" : "p2";
+  const standing = `${names.p1} ${counts.p1} – ${counts.p2} ${names.p2}`;
+  const lead = leader === other ? "Du leder! 👑" : leader === player ? `${names[player]} leder fortfarande.` : "Dött lopp! 🤝";
+  try {
+    await Promise.race([
+      sendToPlayer(other, {
+        title: `🎶 ${names[player]} hörde den!`,
+        body: `${names[player]} hörde låten ${PLACE_TEXT[place] ?? ""}. ${standing}. ${lead}`,
+        tag: "mariahton-hit",
+      }),
+      new Promise((r) => setTimeout(r, 4000)),
+    ]);
+  } catch (err) {
+    console.error("notify failed", err);
+  }
 }
 
 export default async function handler(req, res) {
@@ -133,7 +151,9 @@ export default async function handler(req, res) {
         redis.lpush(k.log, entry),
       ]);
       await redis.ltrim(k.log, 0, 199);
-      return res.status(200).json(await readState(comp, today));
+      const state = await readState(comp, today);
+      await notifyOpponent(player, pl, state);
+      return res.status(200).json(state);
     }
 
     if (action === "undo") {

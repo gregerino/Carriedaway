@@ -688,8 +688,10 @@
   function renderWhistle() {
     const { names, whistle = {} } = state;
     for (const p of ["p1", "p2"]) {
-      $(`[data-who="${p}"]`).textContent = names[p];
-      $(`[data-who="${p}"]`).classList.toggle("active", me === p);
+      for (const b of $$(`[data-who="${p}"]`)) {
+        b.textContent = names[p];
+        b.classList.toggle("active", me === p);
+      }
       $(`#whistle-rec-${p}`).textContent = `${names[p]} ${whistle[p] ? window.WhistleGame.fmt(whistle[p]) : "–"}`;
     }
   }
@@ -743,6 +745,138 @@
   }
   $("#open-whistle").addEventListener("click", openWhistle);
   $("#whistle-close").addEventListener("click", closeWhistle);
+
+  /* ================= Pushnotiser ================= */
+  const notifySheet = $("#notify");
+  const PUSH_PLAYER_KEY = "mariahton:push-player";
+  const pushSupported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isStandalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  let swReg = null;
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js").then((r) => { swReg = r; updateNotifyUi(); }).catch(() => {});
+  }
+
+  // VAPID-nyckeln kommer base64url-kodad; PushManager vill ha bytes
+  function keyToBytes(b64) {
+    const pad = "=".repeat((4 - (b64.length % 4)) % 4);
+    const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+    return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+  }
+
+  async function pushApi(body) {
+    const res = await fetch("/api/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Kunde inte nå servern");
+    return data;
+  }
+
+  const currentSub = async () => (swReg ? swReg.pushManager.getSubscription() : null);
+
+  async function updateNotifyUi(msg) {
+    const status = $("#notify-status");
+    const on = $("#notify-on");
+    const sub = pushSupported ? await currentSub() : null;
+    let pushPlayer = null;
+    try { pushPlayer = localStorage.getItem(PUSH_PLAYER_KEY); } catch {}
+    const active = !!sub && Notification.permission === "granted";
+
+    $("#open-notify").textContent = active ? "🔔" : "🔕";
+    $("#notify-ios").hidden = !(isIOS && !isStandalone);
+    $("#notify-test").hidden = !active;
+    $("#notify-off").hidden = !active;
+    on.hidden = active;
+    on.disabled = false;
+
+    if (!pushSupported) {
+      status.textContent = isIOS && !isStandalone
+        ? "Lägg till sidan på hemskärmen först, så går notiser att slå på."
+        : "Den här webbläsaren stöder tyvärr inte pushnotiser.";
+      on.disabled = true;
+    } else if (Notification.permission === "denied") {
+      status.textContent = "🚫 Notiser är blockerade för sidan. Tillåt dem i webbläsarens inställningar och försök igen.";
+      on.disabled = true;
+    } else if (active) {
+      const name = state?.names?.[pushPlayer] ?? "dig";
+      const other = state?.names?.[pushPlayer === "p1" ? "p2" : "p1"] ?? "den andra";
+      status.textContent = `✅ På! Den här enheten får en notis när ${other} hör låten (registrerad som ${name}).`;
+    } else {
+      status.textContent = "Notiser är avstängda på den här enheten.";
+    }
+    if (msg) status.textContent = msg;
+  }
+
+  async function enablePush() {
+    if (!me) { updateNotifyUi("Välj vem du är först 👆"); return; }
+    const on = $("#notify-on");
+    on.disabled = true;
+    try {
+      // Måste ske direkt i klicket, annars blockerar vissa webbläsare frågan
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") { await updateNotifyUi(); return; }
+      swReg ??= await navigator.serviceWorker.register("/sw.js");
+      await navigator.serviceWorker.ready;
+      const { publicKey } = await (await fetch("/api/push")).json();
+      if (!publicKey) throw new Error("Servern saknar notisnyckel");
+      const sub = (await swReg.pushManager.getSubscription())
+        ?? (await swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyToBytes(publicKey) }));
+      await pushApi({ action: "subscribe", player: me, subscription: sub.toJSON() });
+      try { localStorage.setItem(PUSH_PLAYER_KEY, me); } catch {}
+      await pushApi({ action: "test", player: me });
+      await updateNotifyUi("✅ Klart! En testnotis är på väg 💋");
+      window.XmasAudio.ding();
+    } catch (err) {
+      await updateNotifyUi(`⚠️ ${err.message}`);
+    }
+  }
+
+  async function disablePush() {
+    try {
+      const sub = await currentSub();
+      let pushPlayer = me;
+      try { pushPlayer = localStorage.getItem(PUSH_PLAYER_KEY) || me; } catch {}
+      if (sub) {
+        if (pushPlayer) await pushApi({ action: "unsubscribe", player: pushPlayer, endpoint: sub.endpoint }).catch(() => {});
+        await sub.unsubscribe();
+      }
+      try { localStorage.removeItem(PUSH_PLAYER_KEY); } catch {}
+      await updateNotifyUi("Notiserna är avstängda.");
+    } catch (err) {
+      await updateNotifyUi(`⚠️ ${err.message}`);
+    }
+  }
+
+  // Byter man "Jag är" medan notiser är på flyttas enheten till rätt spelare
+  async function syncPushPlayer() {
+    const sub = await currentSub();
+    if (!sub || !me || Notification.permission !== "granted") return;
+    let pushPlayer = null;
+    try { pushPlayer = localStorage.getItem(PUSH_PLAYER_KEY); } catch {}
+    if (pushPlayer === me) return;
+    await pushApi({ action: "subscribe", player: me, subscription: sub.toJSON() }).catch(() => {});
+    try { localStorage.setItem(PUSH_PLAYER_KEY, me); } catch {}
+  }
+
+  $("#open-notify").addEventListener("click", () => {
+    notifySheet.hidden = false;
+    if (state) renderWhistle();
+    updateNotifyUi();
+  });
+  $("#notify-close").addEventListener("click", () => { notifySheet.hidden = true; });
+  notifySheet.addEventListener("click", (e) => { if (e.target === notifySheet) notifySheet.hidden = true; });
+  $("#notify-on").addEventListener("click", enablePush);
+  $("#notify-off").addEventListener("click", disablePush);
+  $("#notify-test").addEventListener("click", async () => {
+    try {
+      const { sent } = await pushApi({ action: "test", player: localStorage.getItem(PUSH_PLAYER_KEY) || me });
+      updateNotifyUi(sent ? "📨 Testnotis skickad!" : "⚠️ Hittade ingen registrerad enhet. Slå av och på igen.");
+    } catch (err) {
+      updateNotifyUi(`⚠️ ${err.message}`);
+    }
+  });
+  $$("[data-who]").forEach((b) => b.addEventListener("click", () => { syncPushPlayer().then(() => updateNotifyUi()); }));
+  updateNotifyUi();
 
   /* ================= 2. Kröningen efter julafton ================= */
   const crownEl = $("#crown");
@@ -877,6 +1011,7 @@
     if (e.key !== "Escape") return;
     if (!picker.hidden) closePlacePicker();
     if (!whistleSheet.hidden) closeWhistle();
+    if (!notifySheet.hidden) notifySheet.hidden = true;
     if (!crownEl.hidden) crownEl.hidden = true;
   });
 

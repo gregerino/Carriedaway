@@ -10,6 +10,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icon-180.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Mariahton" />
   <link rel="stylesheet" href="/style.css" />
   <link rel="preload" href="/mariah.webp" as="image" type="image/webp" />
   <link rel="preload" href="/mariah-arms.webp" as="image" type="image/webp" />
@@ -46,6 +52,7 @@
       <button id="music" class="music" aria-pressed="false">
         <span class="music-icon">▶</span><span class="music-label">Spela låten</span>
       </button>
+      <button id="open-notify" class="replay" title="Pushnotiser" aria-label="Pushnotiser">🔕</button>
       <button id="open-whistle" class="replay" title="Visseltonsutmaningen" aria-label="Visseltonsutmaningen">🎤</button>
       <button id="open-crown" class="replay" title="Se kröningen" aria-label="Se kröningen" hidden>🏆</button>
       <button id="replay-intro" class="replay" title="Se introt igen" aria-label="Se introt igen">🎬</button>
@@ -191,6 +198,27 @@
       <h3 id="place-title">Var hörde du den, <span id="place-name"></span>?</h3>
       <div id="place-grid" class="place-grid"></div>
       <button id="place-cancel" class="sheet-cancel">Avbryt, jag klickade fel</button>
+    </div>
+  </div>
+
+  <!-- Pushnotiser -->
+  <div id="notify" class="sheet" role="dialog" aria-modal="true" aria-labelledby="notify-title" hidden>
+    <div class="sheet-card notify-card">
+      <button id="notify-close" class="sheet-x" aria-label="Stäng">✕</button>
+      <h3 id="notify-title">🔔 Pushnotiser</h3>
+      <p class="notify-help">Få en notis på telefonen eller datorn när den andra trycker på "Jag hörde den!". Fungerar även när sidan är stängd.</p>
+      <div class="whistle-who">
+        <span>Jag är:</span>
+        <button class="who" data-who="p1">Marcus</button>
+        <button class="who" data-who="p2">Gustaf</button>
+      </div>
+      <p id="notify-status" class="notify-status" aria-live="polite"></p>
+      <div class="notify-actions">
+        <button id="notify-on" class="notify-btn">🔔 Slå på notiser</button>
+        <button id="notify-test" class="notify-btn ghost" hidden>Skicka testnotis</button>
+        <button id="notify-off" class="notify-btn ghost" hidden>Stäng av</button>
+      </div>
+      <p id="notify-ios" class="notify-ios" hidden>📱 <strong>På iPhone/iPad:</strong> tryck på Dela-knappen i Safari → <em>Lägg till på hemskärmen</em>. Öppna sedan Mariahton från hemskärmen och slå på notiser här.</p>
     </div>
   </div>
 
