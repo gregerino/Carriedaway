@@ -5,6 +5,7 @@
   const POLL_MS = 10_000;
   const FACT_MS = 9_000;
   const SONG_SECONDS = 241; // 4:01
+  const SONG_START = 50; // låten på sidan börjar 0:50
   const VIDEO_ID = "yXQViqx6GMY"; // Officiella videon, MariahCareyVEVO
   const PLAYER_COLOR = { p1: "#ff4d6d", p2: "#2ecc8f" };
 
@@ -389,13 +390,20 @@
     song = new YT.Player("yt", {
       host: "https://www.youtube-nocookie.com",
       videoId: VIDEO_ID,
-      playerVars: { controls: 0, rel: 0, playsinline: 1, loop: 1, playlist: VIDEO_ID },
+      // Startar på 0:50. YouTubes egen loop börjar om från 0:00, så vi loopar själva.
+      playerVars: { controls: 0, rel: 0, playsinline: 1, start: SONG_START },
       events: {
         onReady: () => {
           songReady = true;
           if (songPending) startSong();
         },
-        onStateChange: (e) => setMusicUi(e.data === YT.PlayerState.PLAYING),
+        onStateChange: (e) => {
+          if (e.data === YT.PlayerState.ENDED) {
+            song.seekTo(SONG_START, true);
+            song.playVideo();
+          }
+          setMusicUi(e.data === YT.PlayerState.PLAYING);
+        },
       },
     });
   };
