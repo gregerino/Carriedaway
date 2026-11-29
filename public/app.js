@@ -89,6 +89,7 @@
     renderStats();
     renderStatus();
     renderCalendar();
+    renderFact();
     renderLog();
   }
 
@@ -195,50 +196,68 @@
     }
   }
 
-  /* ================= Fun facts-karusell ================= */
+  /* ================= Dagens fun fact (en per tävlingsdag) ================= */
   const facts = window.MARIAH_FACTS;
   const tints = ["#c8102e", "#0f7a4a", "#b8860b", "#8e2de2", "#1f6fd1"];
-  const PER_PAGE = matchMedia("(max-width: 640px)").matches ? 1 : 2;
-  const pages = Math.ceil(facts.length / PER_PAGE);
-  let page = 0;
-  let factTimer = null;
+  let selectedDay = null; // null = följ dagens datum
 
-  function renderFacts() {
-    const wrap = $("#facts");
-    wrap.innerHTML = "";
-    facts.slice(page * PER_PAGE, page * PER_PAGE + PER_PAGE).forEach((f, i) => {
-      const idx = page * PER_PAGE + i;
-      const el = document.createElement("article");
-      el.className = "fact";
-      el.style.setProperty("--fc", tints[idx % tints.length]);
-      el.innerHTML = '<div class="emoji"></div><div><h3></h3><p></p></div>';
-      $(".emoji", el).textContent = f.emoji;
-      $("h3", el).textContent = f.teaser;
-      $("p", el).textContent = f.text;
-      wrap.appendChild(el);
+  function renderFact() {
+    const el = $("#fact");
+    const today = state ? todayNum() : 0;
+    const day = selectedDay ?? today;
+    const prevDay = el.dataset.day;
+    $$(".door").forEach((d, i) => {
+      d.classList.toggle("selected", i + 1 === day && day !== today);
+      d.classList.toggle("unlocked", i + 1 <= today);
     });
-    $("#fact-count").textContent = `${page + 1} / ${pages}`;
-    $$("#fact-dots button").forEach((d, i) => d.classList.toggle("active", i === page));
+    $("#fact-prev").disabled = day <= 1;
+    $("#fact-next").disabled = day >= today;
+
+    if (day === 0) {
+      if (prevDay === "0") return;
+      el.dataset.day = "0";
+      el.className = "fact locked";
+      el.style.setProperty("--fc", "#555");
+      el.innerHTML = '<div class="emoji">🔒</div><div><h3></h3><p></p></div>';
+      $("h3", el).textContent = "Första luckan öppnas 1 december";
+      $("p", el).textContent = "Varje dag under tävlingen dyker en ny fun fact om låten upp här. 24 dagar, 24 fakta.";
+      $("#fact-day").textContent = "";
+      return;
+    }
+    if (prevDay === String(day)) return;
+    const f = facts[day - 1];
+    el.dataset.day = String(day);
+    el.className = "";
+    void el.offsetWidth; // starta om in-animationen
+    el.className = "fact";
+    el.style.setProperty("--fc", tints[(day - 1) % tints.length]);
+    el.innerHTML = '<div class="emoji"></div><div><h3></h3><p></p></div>';
+    $(".emoji", el).textContent = f.emoji;
+    $("h3", el).textContent = f.teaser;
+    $("p", el).textContent = f.text;
+    $("#fact-day").textContent = day === today ? `Dagens fakta · lucka ${day}` : `Lucka ${day} av 24`;
   }
 
-  function goFact(n, manual) {
-    page = (n + pages) % pages;
-    renderFacts();
+  function showFactDay(day, manual) {
+    const today = todayNum();
+    if (day < 1 || day > today) return;
+    selectedDay = day === today ? null : day;
+    renderFact();
     if (manual) window.XmasAudio.ding();
-    clearInterval(factTimer);
-    factTimer = setInterval(() => goFact(page + 1), FACT_MS);
   }
 
-  for (let i = 0; i < pages; i++) {
-    const dot = document.createElement("button");
-    dot.setAttribute("aria-label", `Visa fakta ${i + 1}`);
-    dot.addEventListener("click", () => goFact(i, true));
-    $("#fact-dots").appendChild(dot);
-  }
-  $("#fact-prev").addEventListener("click", () => goFact(page - 1, true));
-  $("#fact-next").addEventListener("click", () => goFact(page + 1, true));
-  $(".facts-wrap").addEventListener("mouseenter", () => clearInterval(factTimer));
-  $(".facts-wrap").addEventListener("mouseleave", () => goFact(page));
+  $("#fact-prev").addEventListener("click", () => showFactDay((selectedDay ?? todayNum()) - 1, true));
+  $("#fact-next").addEventListener("click", () => showFactDay((selectedDay ?? todayNum()) + 1, true));
+  $("#calendar").addEventListener("click", (e) => {
+    const door = e.target.closest(".door");
+    if (!door || !state) return;
+    const day = [...door.parentNode.children].indexOf(door) + 1;
+    if (day > todayNum()) { toast(`🔒 Lucka ${day} är inte öppen än`); return; }
+    showFactDay(day, true);
+    if (matchMedia("(max-width: 1099px)").matches) {
+      $(".daily-fact").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  });
 
   /* ================= Intro + låten (YouTube) ================= */
   const INTRO_ID = "1giQVuoTAFM"; // Mariah Carey – IT'S TIME!!
@@ -466,7 +485,7 @@
   $$("[data-undo]").forEach((b) => b.addEventListener("click", onUndo));
   $$("[data-rename]").forEach((b) => b.addEventListener("click", onRename));
 
-  goFact(0);
+  renderFact();
   refresh();
   setInterval(() => { if (!document.hidden) refresh(); }, POLL_MS);
   setInterval(() => { if (state && !state.open) renderStatus(); }, 30_000);

@@ -12,7 +12,8 @@ const DEFAULT_NAMES = { p1: "Marcus", p2: "Gustaf" };
 const TZ = "Europe/Stockholm";
 
 /** Dagens datum i svensk tid som { year, month, day, iso }. */
-function stockholmToday(now = new Date()) {
+// MARIAHTON_FAKE_DATE (t.ex. 2026-12-05T12:00:00+01:00) låter en testa ett visst datum lokalt.
+function stockholmToday(now = process.env.MARIAHTON_FAKE_DATE ? new Date(process.env.MARIAHTON_FAKE_DATE) : new Date()) {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" })
       .formatToParts(now)

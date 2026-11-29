@@ -75,22 +75,23 @@
       </article>
     </section>
 
-    <section class="panel stats" aria-label="Statistik">
-      <div class="stat"><span class="stat-value" id="st-total">0</span><span class="stat-label">lyssningar totalt</span></div>
-      <div class="stat"><span class="stat-value" id="st-minutes">0</span><span class="stat-label">minuter Mariah</span></div>
-      <div class="stat"><span class="stat-value" id="st-today">0</span><span class="stat-label">idag tillsammans</span></div>
-      <div class="stat"><span class="stat-value" id="st-best">–</span><span class="stat-label">värsta dag</span></div>
-      <div class="stat"><span class="stat-value" id="st-pace">0</span><span class="stat-label">snitt/dag</span></div>
-    </section>
-
     <section class="panel calendar-wrap">
       <h2>Adventskalendern <small><span class="dot p1"></span><span class="lbl-p1">Marcus</span> <span class="dot p2"></span><span class="lbl-p2">Gustaf</span></small></h2>
       <ol id="calendar" class="calendar"></ol>
     </section>
 
+    <section class="panel daily-fact" aria-live="polite">
+      <h2>Visste du att… <small id="fact-day"></small></h2>
+      <div class="daily-body">
+        <button id="fact-prev" class="fact-arrow" aria-label="Föregående dag">‹</button>
+        <article id="fact" class="fact"></article>
+        <button id="fact-next" class="fact-arrow" aria-label="Nästa dag">›</button>
+      </div>
+    </section>
+
     </div>
 
-    <!-- ======= Höger: låten, fakta, logg ======= -->
+    <!-- ======= Höger: låten, statistik, logg ======= -->
     <div class="col col-right">
     <section class="panel song" aria-label="Nu spelas">
       <div class="vinyl" aria-hidden="true"><div class="vinyl-label">🎄</div></div>
@@ -108,14 +109,12 @@
       </div>
     </section>
 
-    <section class="panel facts-wrap">
-      <h2>Visste du att… <span class="fact-count" id="fact-count"></span></h2>
-      <div id="facts" class="facts" aria-live="polite"></div>
-      <div class="fact-nav">
-        <button id="fact-prev" aria-label="Föregående">‹</button>
-        <div id="fact-dots" class="fact-dots"></div>
-        <button id="fact-next" aria-label="Nästa">›</button>
-      </div>
+    <section class="panel stats" aria-label="Statistik">
+      <div class="stat"><span class="stat-value" id="st-total">0</span><span class="stat-label">lyssningar totalt</span></div>
+      <div class="stat"><span class="stat-value" id="st-minutes">0</span><span class="stat-label">minuter Mariah</span></div>
+      <div class="stat"><span class="stat-value" id="st-today">0</span><span class="stat-label">idag tillsammans</span></div>
+      <div class="stat"><span class="stat-value" id="st-best">–</span><span class="stat-label">värsta dag</span></div>
+      <div class="stat"><span class="stat-value" id="st-pace">0</span><span class="stat-label">snitt/dag</span></div>
     </section>
 
     <section class="panel log-wrap">

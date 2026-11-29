@@ -1,3 +1,4 @@
+// En fun fact per tävlingsdag (index 0 = 1 december … index 23 = julafton).
 // Fun facts om "All I Want for Christmas Is You" (Mariah Carey & Walter Afanasieff, 1994)
 window.MARIAH_FACTS = [
   { emoji: "📅", teaser: "Födelsedagen",
@@ -36,12 +37,16 @@ window.MARIAH_FACTS = [
     text: "Låten börjar lugnt med Mariahs röst över klockspel och tar sedan fart med full orkester. Det introt känner man igen på en sekund." },
   { emoji: "🎄", teaser: "Merry Christmas-albumet",
     text: "Albumet Merry Christmas från 1994 är ett av de mest sålda julalbumen genom tiderna, med uppskattningsvis över 15 miljoner exemplar." },
-  { emoji: "🎅", teaser: "Ingen önskelista",
-    text: "Texten handlar om att inte bry sig om presenter, snö eller mistel. Det enda berättaren önskar sig är ”you”." },
   { emoji: "🌍", teaser: "Global jul",
     text: "Varje december klättrar låten högt på topplistor över hela världen, även i Sverige, och är en av de mest spelade julsångerna här." },
   { emoji: "🎶", teaser: "Visseltonen",
     text: "Mariah är känd för sitt enorma röstomfång och sin ”whistle register”. Visseltonen i slutet av låten är en klassiker att försöka härma." },
   { emoji: "📺", teaser: "Julspecialer",
     text: "Mariah har gjort flera julspecialer på tv och streaming, bland annat Mariah Carey’s Magical Christmas Special (2020) på Apple TV+." },
+  { emoji: "📀", teaser: "Ingen singel i USA",
+    text: "1994 släpptes låten aldrig som fysisk singel i USA. Därför kunde den inte ens komma in på Billboard Hot 100 förrän reglerna ändrades 1998." },
+  { emoji: "🎙️", teaser: "Julkonserter",
+    text: "Sedan 2014 har Mariah gjort julkonserter i december, med All I Want for Christmas Is You som given final." },
+  { emoji: "🎅", teaser: "Julaftonens önskan",
+    text: "Texten handlar om att inte bry sig om presenter, snö eller mistel. Det enda berättaren önskar sig är ”you”." },
 ];
