@@ -468,7 +468,7 @@
 
   /* ================= Interaktion ================= */
   // Mariah kikar upp i hörnet med en pratbubbla
-  const MARIAH_IMGS = ["/mariah.webp", "/mariah-sleigh.webp", "/mariah-arms.webp"];
+  const MARIAH_IMGS = ["/mariah.webp", "/mariah-sleigh.webp", "/mariah-arms.webp", "/mariah-gifts.jpg", "/mariah-whistle.jpg"];
 
   function peek(msg, ms = 2800, variant = Math.floor(Math.random() * MARIAH_IMGS.length)) {
     const el = $("#peek");
@@ -513,6 +513,8 @@
     "Vem behöver mistel när man har mig? 💖",
     "Lyssna minst, vinn mest 😘",
     "Min visselton når hela vägen till Sverige 🎤",
+    "Paketen? Nej tack, jag vill bara ha YOU 🎁",
+    "Hör ni visseltonen? Det är jag 🎤🦋",
   ];
 
   // Fotoväggen: klicka på en bild så kikar just den Mariah fram

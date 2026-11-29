@@ -745,7 +745,7 @@ h2 small {
 
 /* Fotovägg */
 .photowall h2 small { font-weight: 700; }
-.polaroids { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 4px 6px 6px; }
+.polaroids { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 4px 6px 6px; }
 .polaroid {
   padding: 7px 7px 6px;
   border: 0;
@@ -761,11 +761,11 @@ h2 small {
   box-shadow: 0 16px 34px rgba(0, 0, 0, 0.5), 0 0 0 3px var(--gold);
   z-index: 2;
 }
-.polaroid img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 20%; }
+.polaroid img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: var(--pos, 50% 20%); }
 .polaroid span {
   display: block;
   margin-top: 5px;
-  font: 700 15px/1.1 "Mountains of Christmas", cursive;
+  font: 700 13px/1.1 "Mountains of Christmas", cursive;
   color: var(--red-dark);
   text-align: center;
   white-space: nowrap;
@@ -822,9 +822,12 @@ h2 small {
 /* Peek-bilderna har olika utsnitt */
 .peek img[data-v="1"] { object-position: 43% 4%; }
 .peek img[data-v="2"] { object-position: 50% 6%; }
+.peek img[data-v="3"] { object-position: 54% 18%; }
+.peek img[data-v="4"] { object-position: 50% 12%; }
 
 @media (max-width: 640px) {
-  .polaroids { gap: 8px; padding: 2px; }
+  .polaroids { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 8px; padding: 2px; }
+  .polaroid { flex: 0 0 calc((100% - 16px) / 3); }
   .polaroid { padding: 5px 5px 4px; }
   .polaroid span { font-size: 12px; }
   .butterfly { font-size: 20px; }
