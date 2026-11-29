@@ -79,14 +79,20 @@
     <section class="panel calendar-wrap">
       <h2>Adventskalendern <small><span class="dot p1"></span><span class="lbl-p1">Marcus</span> <span class="dot p2"></span><span class="lbl-p2">Gustaf</span></small></h2>
       <ol id="calendar" class="calendar"></ol>
-    </section>
 
-    <section class="panel daily-fact" aria-live="polite">
-      <h2>Visste du att… <small id="fact-day"></small></h2>
-      <div class="daily-body">
-        <button id="fact-prev" class="fact-arrow" aria-label="Föregående dag">‹</button>
+      <!-- Vald dag: totala spelningar + dagens fun fact -->
+      <div class="cal-detail" aria-live="polite">
+        <div class="day-total">
+          <span class="day-total-label" id="fact-day">Idag</span>
+          <span class="day-total-num" id="day-total">–</span>
+          <span class="day-total-sub">spelningar</span>
+          <span class="day-total-split"><span class="s1" id="day-p1">0</span> · <span class="s2" id="day-p2">0</span></span>
+        </div>
         <article id="fact" class="fact"></article>
-        <button id="fact-next" class="fact-arrow" aria-label="Nästa dag">›</button>
+        <div class="fact-nav">
+          <button id="fact-prev" class="fact-arrow" aria-label="Föregående dag">‹</button>
+          <button id="fact-next" class="fact-arrow" aria-label="Nästa dag">›</button>
+        </div>
       </div>
     </section>
 

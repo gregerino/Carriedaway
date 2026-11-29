@@ -543,8 +543,34 @@ h2 small {
 .intro-skip:hover, .intro-sound:hover { filter: brightness(1.1); }
 
 /* ================= Dagens fun fact ================= */
-.daily-fact h2 small { font-weight: 900; color: var(--gold); opacity: 1; }
-.daily-body { display: flex; align-items: stretch; gap: 10px; }
+.cal-detail {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: stretch;
+  margin-top: 12px;
+}
+.day-total {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 6px;
+  border-radius: 14px;
+  text-align: center;
+  background: linear-gradient(150deg, var(--red), var(--red-dark));
+  border: 2px solid var(--gold);
+  box-shadow: 0 0 18px rgba(247, 201, 72, 0.3);
+}
+.day-total-label { font-size: 11px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); }
+.day-total-num { font: 900 38px/1 "Nunito", sans-serif; }
+.day-total-num.bump { animation: bump 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.day-total-sub { font-size: 11px; opacity: 0.8; }
+.day-total-split { margin-top: 3px; font-size: 13px; font-weight: 900; }
+.day-total-split .s1 { color: #ffc2cd; }
+.day-total-split .s2 { color: #b6ffe0; }
+.fact-nav { display: flex; flex-direction: column; gap: 8px; }
+.fact-nav .fact-arrow { flex: 1; }
 .fact {
   flex: 1;
   display: flex;
@@ -731,8 +757,9 @@ h2 small {
   .fact { min-height: 0; padding: 12px; gap: 10px; }
   .fact .emoji { font-size: 30px; }
   .fact p { font-size: 13px; }
-  .daily-body { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .daily-body .fact { grid-column: 1 / -1; grid-row: 1; }
+  .cal-detail { grid-template-columns: 88px minmax(0, 1fr); gap: 8px; }
+  .day-total-num { font-size: 30px; }
+  .fact-nav { grid-column: 1 / -1; flex-direction: row; }
   .fact-arrow { width: auto; height: 36px; border-radius: 999px; font-size: 20px; }
 
   .intro { gap: 12px; padding: 16px; }

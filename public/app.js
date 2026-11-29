@@ -212,6 +212,7 @@
     });
     $("#fact-prev").disabled = day <= 1;
     $("#fact-next").disabled = day >= today;
+    renderDayTotal(day, today);
 
     if (day === 0) {
       if (prevDay === "0") return;
@@ -221,7 +222,6 @@
       el.innerHTML = '<div class="emoji">🔒</div><div><h3></h3><p></p></div>';
       $("h3", el).textContent = "Första luckan öppnas 1 december";
       $("p", el).textContent = "Varje dag under tävlingen dyker en ny fun fact om låten upp här. 24 dagar, 24 fakta.";
-      $("#fact-day").textContent = "";
       return;
     }
     if (prevDay === String(day)) return;
@@ -235,8 +235,30 @@
     $(".emoji", el).textContent = f.emoji;
     $("h3", el).textContent = f.teaser;
     $("p", el).textContent = f.text;
-    $("#fact-day").textContent = day === today ? `Dagens fakta · lucka ${day}` : `Lucka ${day} av 24`;
   }
+
+  // Totala spelningar (båda spelarna) för den valda dagen
+  function renderDayTotal(day, today) {
+    const p1 = day ? dayCount("p1", day) : 0;
+    const p2 = day ? dayCount("p2", day) : 0;
+    const totalEl = $("#day-total");
+    const text = day ? String(p1 + p2) : "–";
+    if (totalEl.textContent !== text) {
+      const grew = totalEl.textContent !== "–" && Number(text) > Number(totalEl.textContent);
+      totalEl.textContent = text;
+      if (grew) {
+        totalEl.classList.remove("bump");
+        void totalEl.offsetWidth;
+        totalEl.classList.add("bump");
+      }
+    }
+    $("#day-p1").textContent = `${initial(state?.names.p1 ?? "M")} ${p1}`;
+    $("#day-p2").textContent = `${initial(state?.names.p2 ?? "G")} ${p2}`;
+    $("#fact-day").textContent = day === 0 ? "Idag" : day === today ? `Idag · ${day} dec` : `${day} december`;
+    $(".day-total-sub").textContent = p1 + p2 === 1 ? "spelning" : "spelningar";
+  }
+
+  const initial = (name) => [...name.trim()][0]?.toUpperCase() ?? "?";
 
   function showFactDay(day, manual) {
     const today = todayNum();
@@ -255,7 +277,7 @@
     if (day > todayNum()) { toast(`🔒 Lucka ${day} är inte öppen än`); return; }
     showFactDay(day, true);
     if (matchMedia("(max-width: 1099px)").matches) {
-      $(".daily-fact").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      $(".cal-detail").scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
   });
 
