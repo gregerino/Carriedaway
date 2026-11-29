@@ -22,15 +22,39 @@ body {
   min-height: 100vh;
   font-family: "Nunito", system-ui, sans-serif;
   color: var(--snow);
+  background: var(--night);
+  overflow-x: hidden;
+}
+/* Fast bakgrundslager (billigare att scrolla än background-attachment: fixed) */
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100vh;
+  height: 100lvh;
+  z-index: -1;
+  pointer-events: none;
   background:
     radial-gradient(ellipse at 15% -10%, rgba(200, 16, 46, 0.5), transparent 55%),
     radial-gradient(ellipse at 95% 0%, rgba(15, 122, 74, 0.45), transparent 50%),
     linear-gradient(180deg, var(--night) 0%, var(--night-2) 60%, #1d3a63 100%);
-  background-attachment: fixed;
-  overflow-x: hidden;
 }
 
-#snow, #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* Snö/konfetti: egna GPU-lager, och 100lvh (största viewporten) så att de inte ändrar
+   storlek när mobilens adressfält fälls in/ut under scroll */
+#snow, #confetti {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  pointer-events: none;
+  transform: translateZ(0);
+  will-change: transform;
+}
 #snow { z-index: 30; opacity: 0.9; } /* framför rutorna så snön syns, under intro/firande/Mariah */
 #confetti { z-index: 50; }
 
@@ -131,8 +155,8 @@ h2 small {
   background: #333;
 }
 @keyframes twinkle {
-  from { opacity: 1; box-shadow: 0 4px 20px 4px var(--c); }
-  to { opacity: 0.35; box-shadow: 0 0 4px 0 var(--c); }
+  from { opacity: 1; }
+  to { opacity: 0.35; }
 }
 
 /* ================= Topp ================= */
@@ -1183,14 +1207,14 @@ h2 small {
 .crown-loser { margin: 14px 0 0; font-size: 14px; font-style: italic; opacity: 0.9; }
 
 /* ================= 7. Hemligt Mariah-läge ================= */
-body.mariah-mode {
+body.mariah-mode::before {
   background:
     radial-gradient(circle at 20% 10%, rgba(255, 122, 217, 0.45), transparent 50%),
     radial-gradient(circle at 85% 30%, rgba(247, 201, 72, 0.35), transparent 50%),
     radial-gradient(circle, rgba(255, 255, 255, 0.12) 0 1px, transparent 1.5px) 0 0 / 14px 14px,
     linear-gradient(180deg, #3a0b2e 0%, #5c1240 50%, #2a1a4a 100%);
-  background-attachment: fixed;
 }
+body.mariah-mode { background: #3a0b2e; }
 .mariah-mode .title span { animation-duration: 1.4s, 1.6s; }
 .mariah-mode .panel { border-color: rgba(255, 122, 217, 0.55); box-shadow: var(--shadow), 0 0 26px rgba(255, 122, 217, 0.35); }
 .mariah-mode .panel::after { filter: hue-rotate(-25deg) brightness(1.3); opacity: 1; animation-duration: 2.5s; }
@@ -1361,6 +1385,16 @@ body.prophecy-mode .app { animation: quake 0.12s ease-in-out 12, disco 2.4s line
   .pe-ball { font-size: 76px; }
   .pe-quote { font-size: 14px; }
   .pe-sub { font-size: 14px; }
+}
+
+/* ================= Prestanda på mobil ================= */
+@media (max-width: 1099px) {
+  /* Oskärpa bakom rutorna är dyr att räkna om när man scrollar; gör rutorna lite mer täckande i stället */
+  .panel { backdrop-filter: none; -webkit-backdrop-filter: none; background: linear-gradient(160deg, rgba(36, 58, 96, 0.92), rgba(19, 40, 74, 0.92)); }
+  .mariah-mode .panel { background: linear-gradient(160deg, rgba(92, 24, 70, 0.92), rgba(58, 14, 50, 0.92)); }
+  /* Paljetterna står still (glimten animerade bakgrunden i varje ruta hela tiden) */
+  .panel::after, .mariah-mode .panel::after { animation: none; }
+  .status { backdrop-filter: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
