@@ -34,6 +34,7 @@
   const isoDay = (day) => `${state.year}-12-${String(day).padStart(2, "0")}`;
   const dayCount = (p, day) => state.days[`${p}:${isoDay(day)}`] ?? 0;
   const todayNum = () => {
+    if (state.phase === "after") return 24;
     const [, m, d] = state.today.split("-").map(Number);
     return m === 12 ? Math.min(d, 24) : 0;
   };
@@ -94,6 +95,7 @@
     renderCalendar();
     renderFact();
     renderLog();
+    renderExtras(prev);
   }
 
   function renderStats() {
@@ -129,19 +131,21 @@
         : `🎄 Dag ${d} av 24 · ${left} ${left === 1 ? "dag" : "dagar"} kvar`;
     } else if (open) {
       text = "🧪 Testläge: tävlingen är öppen";
-    } else if (m === 12 && d > 24) {
+    } else if (state.phase === "after") {
       const winner = counts.p1 === counts.p2 ? null : counts.p1 < counts.p2 ? names.p1 : names.p2;
-      text = winner ? `🏆 ${winner} vann Mariahton ${y}!` : `🤝 Mariahton ${y} slutade oavgjort!`;
+      text = winner ? `🏆 ${winner} vann Mariahton ${state.year}!` : `🤝 Mariahton ${state.year} slutade oavgjort!`;
     } else {
-      text = countdownText(y);
+      text = countdownText();
     }
-    $("#status").textContent = text;
+    $("#status").textContent = dahling(text);
   }
 
-  function countdownText(year) {
-    // 1 december 00:00 svensk tid = 30 november 23:00 UTC
-    const startYear = new Date().getMonth() === 11 ? year + 1 : year;
-    const ms = Date.UTC(startYear, 10, 30, 23, 0, 0) - Date.now();
+  function countdownText() {
+    // Nästa 1 december 00:00 svensk tid (= 30 november 23:00 UTC)
+    const now = new Date();
+    let start = Date.UTC(now.getUTCFullYear(), 10, 30, 23, 0, 0);
+    if (now.getTime() >= start) start = Date.UTC(now.getUTCFullYear() + 1, 10, 30, 23, 0, 0);
+    const ms = start - now.getTime();
     const days = Math.floor(ms / 86_400_000);
     const hours = Math.floor((ms % 86_400_000) / 3_600_000);
     const mins = Math.floor((ms % 3_600_000) / 60_000);
@@ -190,7 +194,8 @@
       const li = document.createElement("li");
       li.style.setProperty("--lc", PLAYER_COLOR[e.p]);
       const who = document.createElement("span");
-      who.textContent = `🎶 ${names[e.p]} hörde den`;
+      const place = PLACES[e.pl];
+      who.textContent = place ? `${place.emoji} ${names[e.p]} hörde den ${place.phrase}` : `🎶 ${names[e.p]} hörde den`;
       const when = document.createElement("time");
       when.dateTime = new Date(e.t).toISOString();
       when.textContent = fmt.format(new Date(e.t));
@@ -475,7 +480,7 @@
     const img = $("#peek-img");
     img.src = MARIAH_IMGS[variant];
     img.dataset.v = String(variant);
-    $(".peek-bubble", el).textContent = msg;
+    $(".peek-bubble", el).textContent = dahling(msg);
     el.classList.remove("show");
     void el.offsetWidth;
     el.classList.add("show");
@@ -485,7 +490,7 @@
 
   function toast(msg) {
     const t = $("#toast");
-    t.textContent = msg;
+    t.textContent = dahling(msg);
     t.classList.add("show");
     clearTimeout(toast.timer);
     toast.timer = setTimeout(() => t.classList.remove("show"), 2600);
@@ -554,17 +559,23 @@
   }
   $("#lead").addEventListener("click", closeLead);
 
-  async function onHit(e) {
+  // Steg 1: fråga var man hörde den
+  function onHit(e) {
     const player = e.currentTarget.dataset.hit;
     if (busy) return;
+    openPlacePicker(player, e.currentTarget.getBoundingClientRect());
+  }
+
+  // Steg 2: registrera lyssningen med plats
+  async function registerHit(player, place, rect) {
+    if (busy) return;
     busy = true;
-    const rect = e.currentTarget.getBoundingClientRect();
     const x = rect.left + rect.width / 2;
     window.XmasFx.burst(x, rect.top, PLAYER_COLOR[player]);
-    window.XmasFx.floatText(x, rect.top, "+1 🎶");
+    window.XmasFx.floatText(x, rect.top, `+1 ${PLACES[place]?.emoji ?? "🎶"}`);
     window.XmasAudio.whistle();
     try {
-      render(await api({ action: "add", player }));
+      render(await api({ action: "add", player, place }));
       peek(CHEERS[Math.floor(Math.random() * CHEERS.length)].replace("{name}", state.names[player]));
     } catch (err) {
       toast(`⚠️ ${err.message}`);
@@ -597,6 +608,278 @@
       toast(`⚠️ ${err.message}`);
     }
   }
+
+  /* ================= 1. Var hörde du den? ================= */
+  // Nycklarna måste matcha PLACES i api/hits.js
+  const PLACES = {
+    mat: { label: "Mataffär", emoji: "🛒", phrase: "i mataffären" },
+    radio: { label: "Radio", emoji: "📻", phrase: "på radion" },
+    stream: { label: "Spotify / streaming", emoji: "🎧", phrase: "på Spotify" },
+    jobb: { label: "Jobbet / skolan", emoji: "💼", phrase: "på jobbet" },
+    fest: { label: "Fest", emoji: "🎉", phrase: "på en fest" },
+    bil: { label: "Bilen", emoji: "🚗", phrase: "i bilen" },
+    tv: { label: "TV / film", emoji: "📺", phrase: "på TV" },
+    butik: { label: "Butik / galleria", emoji: "🏬", phrase: "i en butik" },
+    annat: { label: "Någon annanstans", emoji: "❓", phrase: "någonstans" },
+  };
+  const picker = $("#place-picker");
+  let pendingHit = null;
+
+  for (const [key, pl] of Object.entries(PLACES)) {
+    const b = document.createElement("button");
+    b.className = "place";
+    b.innerHTML = '<span class="place-emoji"></span><span class="place-label"></span>';
+    $(".place-emoji", b).textContent = pl.emoji;
+    $(".place-label", b).textContent = pl.label;
+    b.addEventListener("click", () => {
+      const hit = pendingHit;
+      closePlacePicker();
+      if (hit) registerHit(hit.player, key, hit.rect);
+    });
+    $("#place-grid").appendChild(b);
+  }
+
+  function openPlacePicker(player, rect) {
+    pendingHit = { player, rect };
+    $("#place-name").textContent = state.names[player];
+    picker.style.setProperty("--pc", PLAYER_COLOR[player]);
+    picker.hidden = false;
+    $(".place", picker)?.focus();
+  }
+  function closePlacePicker() {
+    picker.hidden = true;
+    pendingHit = null;
+  }
+  $("#place-cancel").addEventListener("click", closePlacePicker);
+  picker.addEventListener("click", (e) => { if (e.target === picker) closePlacePicker(); });
+
+  // Farligaste platserna (båda spelarna tillsammans)
+  function renderPlaces() {
+    const totals = {};
+    for (const [field, n] of Object.entries(state.places ?? {})) {
+      const key = field.split(":")[1];
+      if (n > 0 && PLACES[key]) totals[key] = (totals[key] ?? 0) + n;
+    }
+    const top = Object.entries(totals).sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const el = $("#places-top");
+    el.hidden = !top.length;
+    el.innerHTML = top.length ? '<span class="places-title">Farligast:</span>' : "";
+    for (const [key, n] of top) {
+      const chip = document.createElement("span");
+      chip.className = "place-chip";
+      chip.textContent = `${PLACES[key].emoji} ${PLACES[key].label.split(" /")[0]} ${n}`;
+      el.appendChild(chip);
+    }
+  }
+
+  /* ================= 8. Dagens Mariah-dom ================= */
+  function renderProphecies() {
+    for (const p of ["p1", "p2"]) {
+      $(`[data-prophecy="${p}"]`).textContent = `🔮 ${window.mariahProphecy(state.today, p)}`;
+    }
+  }
+
+  /* ================= 3. Visseltonsutmaningen ================= */
+  const whistleSheet = $("#whistle");
+  const ME_KEY = "mariahton:me";
+  let me = null;
+  try { me = localStorage.getItem(ME_KEY); } catch {}
+
+  function renderWhistle() {
+    const { names, whistle = {} } = state;
+    for (const p of ["p1", "p2"]) {
+      $(`[data-who="${p}"]`).textContent = names[p];
+      $(`[data-who="${p}"]`).classList.toggle("active", me === p);
+      $(`#whistle-rec-${p}`).textContent = `${names[p]} ${whistle[p] ? window.WhistleGame.fmt(whistle[p]) : "–"}`;
+    }
+  }
+
+  window.WhistleGame.init(
+    $("#whistle-canvas"),
+    {
+      msg: $("#whistle-msg"),
+      time: $("#whistle-time"),
+      breath: $("#whistle-breath"),
+      stage: $(".whistle-stage"),
+      canStart: () => {
+        if (me) return true;
+        $("#whistle-msg").textContent = "Välj vem du är först 👆";
+        return false;
+      },
+    },
+    async (ms) => {
+      if (!me) return;
+      try {
+        const data = await api({ action: "whistle", player: me, ms });
+        render(data);
+        if (data.record) {
+          $("#whistle-msg").textContent += " · 🏆 Nytt rekord!";
+          window.XmasFx.burst(innerWidth / 2, innerHeight / 2, "#ff7ad9");
+        }
+      } catch (err) {
+        $("#whistle-msg").textContent = `⚠️ ${err.message}`;
+      }
+    },
+  );
+
+  $$("[data-who]").forEach((b) => b.addEventListener("click", () => {
+    me = b.dataset.who;
+    try { localStorage.setItem(ME_KEY, me); } catch {}
+    renderWhistle();
+    $("#whistle-msg").textContent = "Håll in här för att börja 🎶";
+  }));
+
+  function openWhistle() {
+    whistleSheet.hidden = false;
+    if (state) renderWhistle();
+    // Pausa låten medan man visslar
+    if (songReady && playing(song)) { song.pauseVideo(); openWhistle.resume = true; }
+    requestAnimationFrame(() => window.WhistleGame.start());
+  }
+  function closeWhistle() {
+    window.WhistleGame.stop();
+    whistleSheet.hidden = true;
+    if (openWhistle.resume) { song.playVideo(); openWhistle.resume = false; }
+  }
+  $("#open-whistle").addEventListener("click", openWhistle);
+  $("#whistle-close").addEventListener("click", closeWhistle);
+
+  /* ================= 2. Kröningen efter julafton ================= */
+  const crownEl = $("#crown");
+  const CROWN_KEY = "mariahton:crown-seen";
+
+  function showCrown() {
+    const { counts, names, year, whistle = {} } = state;
+    const [a, b] = [counts.p1, counts.p2];
+    const winner = a === b ? null : a < b ? "p1" : "p2";
+    const loser = winner === "p1" ? "p2" : winner === "p2" ? "p1" : null;
+
+    if (winner) {
+      $("#crown-kicker").textContent = `👑 Mariahton-mästare ${year} 👑`;
+      $("#crown-title").textContent = names[winner];
+      $("#crown-sub").textContent = `hörde låten bara ${counts[winner]} ${counts[winner] === 1 ? "gång" : "gånger"} och står emot Mariah bäst av alla!`;
+      $("#crown-loser").textContent = `${names[loser]}: Mariah fick dig ${counts[loser]} gånger 🙈 Bättre lycka nästa jul, dahling!`;
+    } else {
+      $("#crown-kicker").textContent = `🤝 Mariahton ${year}`;
+      $("#crown-title").textContent = "Oavgjort!";
+      $("#crown-sub").textContent = `Båda hörde låten ${a} gånger. Mariah vann över er båda 💋`;
+      $("#crown-loser").textContent = "";
+    }
+
+    // Sammanfattning
+    let worst = null;
+    for (let d = 1; d <= 24; d++) {
+      const c = dayCount("p1", d) + dayCount("p2", d);
+      if (c > 0 && (!worst || c > worst.c)) worst = { c, d };
+    }
+    const placeTotals = {};
+    for (const [field, n] of Object.entries(state.places ?? {})) {
+      const key = field.split(":")[1];
+      if (n > 0) placeTotals[key] = (placeTotals[key] ?? 0) + n;
+    }
+    const topPlace = Object.entries(placeTotals).sort((x, y) => y[1] - x[1])[0];
+    const bestWhistle = whistle.p1 || whistle.p2
+      ? (whistle.p1 >= whistle.p2 ? ["p1", whistle.p1] : ["p2", whistle.p2])
+      : null;
+    const stats = [
+      ["🎶", `${a + b}`, "lyssningar totalt"],
+      ["⏱️", `${Math.round(((a + b) * SONG_SECONDS) / 60)} min`, "med Mariah"],
+      ["📅", worst ? `${worst.d} dec` : "–", worst ? `värsta dagen (${worst.c} st)` : "värsta dagen"],
+      ["📍", topPlace && PLACES[topPlace[0]] ? `${PLACES[topPlace[0]].emoji} ${PLACES[topPlace[0]].label.split(" /")[0]}` : "–", "farligaste platsen"],
+      ["🎤", bestWhistle ? window.WhistleGame.fmt(bestWhistle[1]) : "–", bestWhistle ? `visseltonsrekord · ${names[bestWhistle[0]]}` : "visseltonsrekord"],
+    ];
+    const box = $("#crown-stats");
+    box.innerHTML = "";
+    for (const [emoji, value, label] of stats) {
+      const d = document.createElement("div");
+      d.className = "crown-stat";
+      d.innerHTML = "<span></span><strong></strong><small></small>";
+      d.children[0].textContent = emoji;
+      d.children[1].textContent = value;
+      d.children[2].textContent = label;
+      box.appendChild(d);
+    }
+
+    crownEl.hidden = false;
+    try { localStorage.setItem(CROWN_KEY, state.today); } catch {}
+    const fire = () => {
+      window.XmasFx.burst(innerWidth * (0.2 + Math.random() * 0.6), innerHeight * 0.4, "#f7c948");
+      window.XmasFx.butterfly();
+    };
+    fire();
+    for (let i = 1; i < 6; i++) setTimeout(fire, i * 450);
+  }
+  $("#crown-close").addEventListener("click", () => { crownEl.hidden = true; });
+  $("#open-crown").addEventListener("click", showCrown);
+
+  function maybeAutoCrown() {
+    let seen = null;
+    try { seen = localStorage.getItem(CROWN_KEY); } catch {}
+    if (seen === state.today) return;
+    // Vänta tills introt är klart
+    const wait = setInterval(() => {
+      if (introEl.hidden) { clearInterval(wait); setTimeout(showCrown, 600); }
+    }, 400);
+  }
+
+  /* ================= 7. Hemligt Mariah-läge ================= */
+  const MODE_KEY = "mariahton:mariah-mode";
+  let mariahMode = false;
+  try { mariahMode = localStorage.getItem(MODE_KEY) === "1"; } catch {}
+
+  function dahling(text) {
+    return mariahMode && text && !/dahling/i.test(text) ? `${text}, dahling 💋` : text;
+  }
+
+  function applyMariahMode() {
+    document.body.classList.toggle("mariah-mode", mariahMode);
+    for (const h of $$("h2")) {
+      const node = [...h.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+      if (!node) continue;
+      h.dataset.orig ??= node.textContent;
+      node.textContent = mariahMode ? `${h.dataset.orig.trim()}, dahling ` : h.dataset.orig;
+    }
+    if (state) renderStatus();
+  }
+
+  let titleClicks = [];
+  $(".title").addEventListener("click", () => {
+    const now = Date.now();
+    titleClicks = titleClicks.filter((t) => now - t < 2500).concat(now);
+    if (titleClicks.length < 5) return;
+    titleClicks = [];
+    mariahMode = !mariahMode;
+    try { localStorage.setItem(MODE_KEY, mariahMode ? "1" : "0"); } catch {}
+    applyMariahMode();
+    if (mariahMode) {
+      window.XmasAudio.whistle();
+      for (let i = 0; i < 8; i++) setTimeout(() => window.XmasFx.butterfly(), i * 150);
+      window.XmasFx.burst(innerWidth / 2, 80, "#ff7ad9");
+      peek("Mariah-läge aktiverat 💅", 3200, 0);
+    } else {
+      peek("Okej, tillbaka till vardagen 😌", 2600, 2);
+    }
+  });
+  applyMariahMode();
+
+  /* ================= Gemensam rendering för de nya delarna ================= */
+  function renderExtras(prev) {
+    renderPlaces();
+    renderProphecies();
+    renderWhistle();
+    const total = state.counts.p1 + state.counts.p2;
+    const crownReady = state.phase === "after" && total > 0;
+    $("#open-crown").hidden = !crownReady;
+    if (crownReady && !prev) maybeAutoCrown();
+  }
+
+  addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (!picker.hidden) closePlacePicker();
+    if (!whistleSheet.hidden) closeWhistle();
+    if (!crownEl.hidden) crownEl.hidden = true;
+  });
+
 
   $$("[data-hit]").forEach((b) => b.addEventListener("click", onHit));
   $$("[data-undo]").forEach((b) => b.addEventListener("click", onUndo));

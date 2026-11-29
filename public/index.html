@@ -46,6 +46,8 @@
       <button id="music" class="music" aria-pressed="false">
         <span class="music-icon">▶</span><span class="music-label">Spela låten</span>
       </button>
+      <button id="open-whistle" class="replay" title="Visseltonsutmaningen" aria-label="Visseltonsutmaningen">🎤</button>
+      <button id="open-crown" class="replay" title="Se kröningen" aria-label="Se kröningen" hidden>🏆</button>
       <button id="replay-intro" class="replay" title="Se introt igen" aria-label="Se introt igen">🎬</button>
     </header>
 
@@ -57,6 +59,7 @@
         <button class="name" data-rename="p1" title="Klicka för att byta namn">Marcus</button>
         <div class="count" aria-live="polite">0</div>
         <div class="player-meta"><span class="today-count">0</span> idag · <span class="streak">0</span> dagar i rad 🔥</div>
+        <p class="prophecy" data-prophecy="p1" title="Dagens Mariah-dom"></p>
         <button class="hit" data-hit="p1"><span>🎶 Jag hörde den!</span></button>
         <button class="undo" data-undo="p1">ångra senaste</button>
       </article>
@@ -72,6 +75,7 @@
         <button class="name" data-rename="p2" title="Klicka för att byta namn">Gustaf</button>
         <div class="count" aria-live="polite">0</div>
         <div class="player-meta"><span class="today-count">0</span> idag · <span class="streak">0</span> dagar i rad 🔥</div>
+        <p class="prophecy" data-prophecy="p2" title="Dagens Mariah-dom"></p>
         <button class="hit" data-hit="p2"><span>🎶 Jag hörde den!</span></button>
         <button class="undo" data-undo="p2">ångra senaste</button>
       </article>
@@ -153,6 +157,7 @@
 
     <section class="panel log-wrap">
       <h2>Senaste lyssningarna</h2>
+      <div id="places-top" class="places-top" aria-label="Farligaste platserna"></div>
       <ul id="log" class="log"><li class="log-empty">Inga lyssningar ännu ❄️</li></ul>
     </section>
     </div>
@@ -178,9 +183,59 @@
     </div>
   </div>
 
+
+  <!-- 1. Var hörde du den? -->
+  <div id="place-picker" class="sheet" role="dialog" aria-modal="true" aria-labelledby="place-title" hidden>
+    <div class="sheet-card">
+      <p class="sheet-kicker">🎶 Mariah fick dig!</p>
+      <h3 id="place-title">Var hörde du den, <span id="place-name"></span>?</h3>
+      <div id="place-grid" class="place-grid"></div>
+      <button id="place-cancel" class="sheet-cancel">Avbryt, jag klickade fel</button>
+    </div>
+  </div>
+
+  <!-- 3. Visseltonsutmaningen -->
+  <div id="whistle" class="sheet" role="dialog" aria-modal="true" aria-labelledby="whistle-title" hidden>
+    <div class="sheet-card whistle-card">
+      <button id="whistle-close" class="sheet-x" aria-label="Stäng">✕</button>
+      <h3 id="whistle-title">🎤 Visseltonsutmaningen</h3>
+      <p class="whistle-help">Håll in fingret i rutan och följ den glittrande linjen upp och ner. Ju längre du håller tonen på linjen, desto bättre. Släpper du eller tappar linjen tar luften slut!</p>
+      <div class="whistle-who">
+        <span>Jag är:</span>
+        <button class="who" data-who="p1">Marcus</button>
+        <button class="who" data-who="p2">Gustaf</button>
+      </div>
+      <div class="whistle-stage">
+        <canvas id="whistle-canvas"></canvas>
+        <img class="whistle-mariah" src="/mariah-whistle.jpg" alt="" />
+        <div class="whistle-hud">
+          <span id="whistle-time">0,00 s</span>
+          <div class="breath"><div id="whistle-breath"></div></div>
+        </div>
+        <p id="whistle-msg" class="whistle-msg">Håll in här för att börja 🎶</p>
+      </div>
+      <p class="whistle-records">Rekord: <span id="whistle-rec-p1"></span> · <span id="whistle-rec-p2"></span></p>
+    </div>
+  </div>
+
+  <!-- 2. Kröningen efter julafton -->
+  <div id="crown" class="crowning" role="dialog" aria-modal="true" aria-labelledby="crown-title" hidden>
+    <div class="crown-card">
+      <button id="crown-close" class="sheet-x" aria-label="Stäng">✕</button>
+      <div class="crown-photo"><img src="/mariah.webp" alt="Mariah Carey i röd paljettklänning" /><span class="crown-emoji">👑</span></div>
+      <p class="crown-kicker" id="crown-kicker"></p>
+      <h3 id="crown-title"></h3>
+      <p class="crown-sub" id="crown-sub"></p>
+      <div class="crown-stats" id="crown-stats"></div>
+      <p class="crown-loser" id="crown-loser"></p>
+    </div>
+  </div>
+
   <script src="/audio.js"></script>
   <script src="/effects.js"></script>
   <script src="/facts.js"></script>
+  <script src="/prophecies.js"></script>
+  <script src="/whistle.js"></script>
   <script src="/app.js"></script>
   <script src="https://www.youtube.com/iframe_api" async></script>
 </body>

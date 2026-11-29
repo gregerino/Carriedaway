@@ -162,7 +162,9 @@
     el.addEventListener("animationend", (e) => { if (e.animationName === "fly") el.remove(); });
   }
   (function scheduleButterfly() {
-    setTimeout(() => { butterfly(); scheduleButterfly(); }, 7000 + Math.random() * 9000);
+    // I det hemliga Mariah-läget kommer fjärilarna fyra gånger så ofta
+    const rate = document.body.classList.contains("mariah-mode") ? 4 : 1;
+    setTimeout(() => { butterfly(); scheduleButterfly(); }, (7000 + Math.random() * 9000) / rate);
   })();
 
   window.XmasFx = { burst, floatText, butterfly };

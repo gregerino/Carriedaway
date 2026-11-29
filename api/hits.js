@@ -10,6 +10,9 @@ const redis = new Redis({
 const PLAYERS = ["p1", "p2"];
 const DEFAULT_NAMES = { p1: "Marcus", p2: "Gustaf" };
 const TZ = "Europe/Stockholm";
+// Platser man kan ha hört låten på (måste matcha PLACES i public/app.js)
+const PLACES = ["mat", "radio", "stream", "jobb", "fest", "bil", "tv", "butik", "annat"];
+const MAX_WHISTLE_MS = 120_000;
 
 /** Dagens datum i svensk tid som { year, month, day, iso }. */
 // MARIAHTON_FAKE_DATE (t.ex. 2026-12-05T12:00:00+01:00) låter en testa ett visst datum lokalt.
@@ -27,47 +30,64 @@ function stockholmToday(now = process.env.MARIAHTON_FAKE_DATE ? new Date(process
   };
 }
 
-/** Tävlingen pågår 1–24 december (svensk tid). */
-function isCompetitionOpen(today) {
-  if (process.env.MARIAHTON_FORCE_OPEN === "1") return true;
-  return today.month === 12 && today.day >= 1 && today.day <= 24;
+/**
+ * Vilken tävling gäller och i vilken fas den är:
+ * - november: "before" (årets tävling har inte börjat)
+ * - 1–24 december: "open"
+ * - 25 december – oktober: "after" (fjolårets resultat och kröning visas)
+ */
+function competition(today) {
+  if (process.env.MARIAHTON_FORCE_OPEN === "1") return { year: today.year, phase: "open" };
+  if (today.month === 12) return { year: today.year, phase: today.day <= 24 ? "open" : "after" };
+  if (today.month === 11) return { year: today.year, phase: "before" };
+  return { year: today.year - 1, phase: "after" };
 }
 
 const keys = (year) => ({
   counts: `mariahton:${year}:counts`,
   days: `mariahton:${year}:days`,
+  places: `mariahton:${year}:places`,
+  whistle: `mariahton:${year}:whistle`,
   log: `mariahton:${year}:log`,
   names: "mariahton:names",
 });
 
-async function readState(year, today) {
-  const k = keys(year);
-  const [counts, days, log, names] = await Promise.all([
+const toNumbers = (obj) => Object.fromEntries(Object.entries(obj ?? {}).map(([f, v]) => [f, Number(v)]));
+const parse = (e) => (typeof e === "string" ? JSON.parse(e) : e);
+
+async function readState(comp, today) {
+  const k = keys(comp.year);
+  const [counts, days, places, whistle, log, names] = await Promise.all([
     redis.hgetall(k.counts),
     redis.hgetall(k.days),
+    redis.hgetall(k.places),
+    redis.hgetall(k.whistle),
     redis.lrange(k.log, 0, 14),
     redis.hgetall(k.names),
   ]);
   return {
-    year,
+    year: comp.year,
+    phase: comp.phase,
     today: today.iso,
-    open: isCompetitionOpen(today),
+    open: comp.phase === "open",
     names: { ...DEFAULT_NAMES, ...(names ?? {}) },
     counts: Object.fromEntries(PLAYERS.map((p) => [p, Number(counts?.[p] ?? 0)])),
-    days: Object.fromEntries(Object.entries(days ?? {}).map(([f, v]) => [f, Number(v)])),
-    log: (log ?? []).map((e) => (typeof e === "string" ? JSON.parse(e) : e)),
+    days: toNumbers(days),
+    places: toNumbers(places),
+    whistle: Object.fromEntries(PLAYERS.map((p) => [p, Number(whistle?.[p] ?? 0)])),
+    log: (log ?? []).map(parse),
   };
 }
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   const today = stockholmToday();
-  const year = today.year;
-  const k = keys(year);
+  const comp = competition(today);
+  const k = keys(comp.year);
 
   try {
     if (req.method === "GET") {
-      return res.status(200).json(await readState(year, today));
+      return res.status(200).json(await readState(comp, today));
     }
 
     if (req.method !== "POST") {
@@ -75,7 +95,7 @@ export default async function handler(req, res) {
       return res.status(405).json({ error: "Metoden stöds inte" });
     }
 
-    const { action, player, name } = req.body ?? {};
+    const { action, player, name, place, ms } = req.body ?? {};
     if (!PLAYERS.includes(player)) {
       return res.status(400).json({ error: "Okänd spelare" });
     }
@@ -84,36 +104,52 @@ export default async function handler(req, res) {
       const clean = String(name ?? "").trim().slice(0, 24);
       if (!clean) return res.status(400).json({ error: "Namnet får inte vara tomt" });
       await redis.hset(k.names, { [player]: clean });
-      return res.status(200).json(await readState(year, today));
+      return res.status(200).json(await readState(comp, today));
     }
 
-    if (!isCompetitionOpen(today)) {
+    // Visseltonsrekord går att slå när som helst – bara det bästa sparas.
+    if (action === "whistle") {
+      const score = Math.round(Number(ms));
+      if (!Number.isFinite(score) || score <= 0 || score > MAX_WHISTLE_MS) {
+        return res.status(400).json({ error: "Ogiltig tid" });
+      }
+      const current = Number((await redis.hgetall(k.whistle))?.[player] ?? 0);
+      const record = score > current;
+      if (record) await redis.hset(k.whistle, { [player]: score });
+      return res.status(200).json({ ...(await readState(comp, today)), record });
+    }
+
+    if (comp.phase !== "open") {
       return res.status(403).json({ error: "Tävlingen pågår bara 1–24 december 🎄" });
     }
 
     if (action === "add") {
-      const entry = JSON.stringify({ p: player, t: Date.now(), d: today.iso });
+      const pl = PLACES.includes(place) ? place : "annat";
+      const entry = JSON.stringify({ p: player, t: Date.now(), d: today.iso, pl });
       await Promise.all([
         redis.hincrby(k.counts, player, 1),
         redis.hincrby(k.days, `${player}:${today.iso}`, 1),
+        redis.hincrby(k.places, `${player}:${pl}`, 1),
         redis.lpush(k.log, entry),
       ]);
       await redis.ltrim(k.log, 0, 199);
-      return res.status(200).json(await readState(year, today));
+      return res.status(200).json(await readState(comp, today));
     }
 
     if (action === "undo") {
       // Ångra spelarens senaste lyssning (om det finns någon i loggen).
       const recent = await redis.lrange(k.log, 0, 199);
-      const raw = recent.find((e) => (typeof e === "string" ? JSON.parse(e) : e).p === player);
+      const raw = recent.find((e) => parse(e).p === player);
       if (!raw) return res.status(409).json({ error: "Inget att ångra" });
-      const entry = typeof raw === "string" ? JSON.parse(raw) : raw;
-      await Promise.all([
+      const entry = parse(raw);
+      const ops = [
         redis.lrem(k.log, 1, typeof raw === "string" ? raw : JSON.stringify(raw)),
         redis.hincrby(k.counts, player, -1),
         redis.hincrby(k.days, `${player}:${entry.d}`, -1),
-      ]);
-      return res.status(200).json(await readState(year, today));
+      ];
+      if (entry.pl) ops.push(redis.hincrby(k.places, `${player}:${entry.pl}`, -1));
+      await Promise.all(ops);
+      return res.status(200).json(await readState(comp, today));
     }
 
     return res.status(400).json({ error: "Okänd åtgärd" });
