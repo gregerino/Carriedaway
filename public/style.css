@@ -1244,7 +1244,7 @@ body.mariah-mode {
 /* ================= Mariah frågar var (platsknappar i bubblan) ================= */
 .peek-text { margin: 0; }
 .peek.choosing .peek-bubble { pointer-events: auto; width: 270px; max-width: 270px; }
-.peek-places { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+.peek-places { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 6px; margin-top: 10px; }
 .peek-places[hidden] { display: none; }
 .peek-place {
   display: flex;
@@ -1259,11 +1259,17 @@ body.mariah-mode {
   transition: transform 0.15s, border-color 0.15s, background 0.15s;
 }
 .pp-emoji { font-size: 22px; line-height: 1; }
-.pp-label { font: 900 11px/1.1 "Nunito", sans-serif; color: var(--night); white-space: nowrap; }
+.pp-label { font: 900 11px/1.1 "Nunito", sans-serif; color: var(--night); text-align: center; }
 .peek-place:hover, .peek-place:focus-visible { transform: scale(1.08); border-color: var(--gold); background: var(--gold-soft); }
 
 /* Domar som kan slå in får en liten måltavla */
-.prophecy.can-come-true::after { content: " 🎯"; font-style: normal; }
+.prophecy[data-target]:not([data-target=""])::after {
+  content: " · 🎯 " attr(data-target);
+  font-style: normal;
+  font-weight: 900;
+  color: var(--gold-soft);
+  white-space: nowrap;
+}
 
 /* Loggrad för en profetia som slog in */
 .log li.prophecy-hit { background: linear-gradient(90deg, rgba(142, 45, 226, 0.35), rgba(247, 201, 72, 0.25)); border-left-color: var(--gold); font-weight: 700; }

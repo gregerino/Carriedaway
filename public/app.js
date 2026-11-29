@@ -658,7 +658,7 @@
     bil: { short: "Bilen", label: "Bilen", emoji: "🚗", phrase: "i bilen" },
     tv: { short: "TV", label: "TV / film", emoji: "📺", phrase: "på TV" },
     butik: { short: "Butik", label: "Butik / galleria", emoji: "🏬", phrase: "i en butik" },
-    annat: { short: "Annat", label: "Någon annanstans", emoji: "❓", phrase: "någonstans" },
+    social: { short: "Sociala medier", label: "Sociala medier", emoji: "📱", phrase: "på sociala medier" },
   };
   for (const [key, pl] of Object.entries(PLACES)) {
     const b = document.createElement("button");
@@ -758,8 +758,9 @@
       const { text, place } = window.mariahProphecy(state.today, p);
       const el = $(`[data-prophecy="${p}"]`);
       el.textContent = `🔮 ${text}`;
-      el.classList.toggle("can-come-true", Boolean(place));
-      el.title = place ? "Dagens Mariah-dom. Hör du låten på just den platsen slår profetian in!" : "Dagens Mariah-dom";
+      // Visa vilken platsknapp som får profetian att slå in
+      el.dataset.target = PLACES[place] ? `${PLACES[place].emoji} ${PLACES[place].short}` : "";
+      el.title = "Dagens Mariah-dom. Hör du låten och väljer den platsen slår profetian in!";
     }
   }
 

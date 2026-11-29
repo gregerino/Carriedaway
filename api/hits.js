@@ -3,11 +3,11 @@ import { sendToPlayer } from "./_push.js";
 
 const TZ = "Europe/Stockholm";
 // Platser man kan ha hört låten på (måste matcha PLACES i public/app.js)
-const PLACES = ["mat", "radio", "stream", "jobb", "fest", "bil", "tv", "butik", "annat"];
+const PLACES = ["mat", "radio", "stream", "jobb", "fest", "bil", "tv", "butik", "social"];
 // Till notiserna: "Gustaf hörde den i mataffären 🛒"
 const PLACE_TEXT = {
   mat: "i mataffären 🛒", radio: "på radion 📻", stream: "på Spotify 🎧", jobb: "på jobbet 💼",
-  fest: "på en fest 🎉", bil: "i bilen 🚗", tv: "på TV 📺", butik: "i en butik 🏬", annat: "någonstans ❓",
+  fest: "på en fest 🎉", bil: "i bilen 🚗", tv: "på TV 📺", butik: "i en butik 🏬", social: "på sociala medier 📱",
 };
 const MAX_WHISTLE_MS = 120_000;
 const SETPLACE_WINDOW_MS = 30 * 60 * 1000; // platsen kan väljas/ändras i 30 min efter lyssningen
