@@ -1442,6 +1442,30 @@ body.prophecy-mode .app { animation: quake 0.12s ease-in-out 12, disco 2.4s line
   .status { backdrop-filter: none; }
 }
 
+/* ================= Hemlig melodilek på fotoväggen ================= */
+.photowall.melody-mode { box-shadow: var(--shadow), 0 0 34px rgba(255, 122, 217, 0.5); }
+.melody-mode .polaroid {
+  transform: rotate(0deg);
+  filter: saturate(0.55) brightness(0.75);
+  transition: transform 0.12s, filter 0.12s, box-shadow 0.12s;
+}
+.melody-mode .polaroid:hover { transform: none; box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45); }
+.melody-mode .polaroid.lit {
+  filter: none;
+  transform: scale(1.12) translateY(-6px);
+  box-shadow: 0 0 0 4px var(--gold), 0 0 34px rgba(247, 201, 72, 0.95);
+  z-index: 2;
+}
+.quit-melody {
+  border: 0;
+  padding: 0;
+  font: 900 12px "Nunito", sans-serif;
+  color: var(--gold);
+  background: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

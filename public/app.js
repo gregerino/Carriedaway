@@ -540,8 +540,114 @@
     "Hör ni visseltonen? Det är jag 🎤🦋",
   ];
 
-  // Fotoväggen: klicka på en bild så kikar just den Mariah fram
-  $$(".polaroid").forEach((b) => b.addEventListener("click", () => {
+  // Fotoväggen: klicka på en bild så kikar just den Mariah fram.
+  // 🤫 Hemlighet: tryck på polaroiderna i ordning från vänster till höger (inom 6 s)
+  // så startar "Mariahs hemliga melodi", ett härma-spel. Inget i gränssnittet avslöjar det.
+  const polaroids = $$(".polaroid");
+  const wall = $(".photowall");
+  const wallHint = $(".photowall h2 small");
+  const WALL_HINT = wallHint.textContent;
+  const NOTES = [784, 880, 1047, 1175, 1319]; // G5 A5 C6 D6 E6 – en ton per Mariah
+  const MELODY_KEY = "mariahton:melody-best";
+  const SECRET = "01234";
+  let secretTaps = [];
+  const game = { on: false, seq: [], pos: 0, accepting: false, round: 0, best: 0, timers: [] };
+  try { game.best = Number(localStorage.getItem(MELODY_KEY)) || 0; } catch {}
+
+  const later = (fn, ms) => game.timers.push(setTimeout(fn, ms));
+
+  function setHint(text) {
+    wallHint.textContent = text;
+    if (!game.on) return;
+    const quit = document.createElement("button");
+    quit.className = "quit-melody";
+    quit.textContent = "avsluta ✕";
+    quit.addEventListener("click", (e) => { e.stopPropagation(); endGame(); });
+    wallHint.append(" ", quit);
+  }
+
+  function light(i, ms) {
+    const b = polaroids[i];
+    b.classList.remove("lit");
+    void b.offsetWidth;
+    b.classList.add("lit");
+    window.XmasAudio.note(NOTES[i], ms / 1000);
+    setTimeout(() => b.classList.remove("lit"), ms * 0.85);
+  }
+
+  function startGame() {
+    game.on = true;
+    game.seq = [];
+    game.round = 0;
+    wall.classList.add("melody-mode");
+    setHint("🤫 Mariahs hemliga melodi");
+    peek("Psst… du hittade min hemliga melodilek 🤫 Lyssna och härma mig!", 3800, 4);
+    window.XmasAudio.whistle();
+    later(nextRound, 2200);
+  }
+
+  function nextRound() {
+    game.round += 1;
+    game.seq.push(Math.floor(Math.random() * polaroids.length));
+    game.pos = 0;
+    game.accepting = false;
+    setHint(`🎶 Runda ${game.round} · Mariah sjunger… · Rekord ${game.best}`);
+    const speed = Math.max(240, 600 - game.round * 28); // snabbare för varje runda
+    game.seq.forEach((i, n) => later(() => light(i, speed), 500 + n * (speed + 110)));
+    later(() => {
+      game.accepting = true;
+      setHint(`🎤 Runda ${game.round} · Din tur! · Rekord ${game.best}`);
+    }, 500 + game.seq.length * (speed + 110));
+  }
+
+  function input(i) {
+    if (!game.accepting) return;
+    light(i, 260);
+    if (game.seq[game.pos] !== i) return fail();
+    game.pos += 1;
+    if (game.pos < game.seq.length) return;
+    game.accepting = false;
+    if (game.round % 5 === 0) {
+      const r = wall.getBoundingClientRect();
+      window.XmasFx.burst(r.left + r.width / 2, r.top + r.height / 2, "#f7c948");
+      window.XmasFx.mixed();
+      peek(`${game.round} rundor! Du sjunger nästan som jag 🎤`, 2400, 4);
+    }
+    later(nextRound, 900);
+  }
+
+  function fail() {
+    game.accepting = false;
+    window.XmasAudio.buzz();
+    const score = game.round - 1;
+    if (score > game.best) {
+      game.best = score;
+      try { localStorage.setItem(MELODY_KEY, String(score)); } catch {}
+      const r = wall.getBoundingClientRect();
+      window.XmasFx.burst(r.left + r.width / 2, r.top + r.height / 2, "#ff7ad9");
+      for (let n = 0; n < 4; n++) setTimeout(() => window.XmasFx.mixed(), n * 200);
+      peek(`🏆 Nytt rekord: ${score} ${score === 1 ? "runda" : "rundor"}! Visseltonen sitter 🎤`, 3600, 4);
+      setHint(`🏆 Nytt rekord: ${score}!`);
+    } else {
+      peek(`Fel ton, dahling! 🙈 Du klarade ${score} ${score === 1 ? "runda" : "rundor"}.`, 3200, 2);
+      setHint(`🙈 Fel ton! ${score} ${score === 1 ? "runda" : "rundor"} · Rekord ${game.best}`);
+    }
+    later(endGame, 2600);
+  }
+
+  function endGame() {
+    game.timers.forEach(clearTimeout);
+    game.timers = [];
+    game.on = false;
+    game.accepting = false;
+    polaroids.forEach((b) => b.classList.remove("lit"));
+    wall.classList.remove("melody-mode");
+    wallHint.textContent = WALL_HINT;
+  }
+
+  polaroids.forEach((b, i) => b.addEventListener("click", () => {
+    if (game.on) { input(i); return; }
+
     b.classList.remove("pop");
     void b.offsetWidth;
     b.classList.add("pop");
@@ -549,6 +655,14 @@
     window.XmasFx.burst(r.left + r.width / 2, r.top + r.height / 2, "#ff7ad9");
     window.XmasAudio.ding();
     peek(QUOTES[Math.floor(Math.random() * QUOTES.length)], 3000, Number(b.dataset.mariah));
+
+    // Hemlig kombination: bilderna i ordning vänster → höger
+    const now = Date.now();
+    secretTaps = secretTaps.filter((t) => now - t.at < 6000).concat({ i, at: now });
+    if (secretTaps.slice(-SECRET.length).map((t) => t.i).join("") === SECRET) {
+      secretTaps = [];
+      startGame();
+    }
   }));
 
   /* ================= Ledarfirande ================= */

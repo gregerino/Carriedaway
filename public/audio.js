@@ -78,5 +78,21 @@
     });
   }
 
-  window.XmasAudio = { whistle, ding };
+  // En ren ton med lite klockklang (används av den hemliga melodileken)
+  function note(freq, dur = 0.35) {
+    ensureCtx();
+    const t = ctx.currentTime;
+    tone(freq, t, dur + 0.15, 0.16);
+    tone(freq * 2, t, dur * 0.6, 0.045);
+  }
+
+  // Ett surt "fel ton"-ljud
+  function buzz() {
+    ensureCtx();
+    const t = ctx.currentTime;
+    tone(155, t, 0.45, 0.12, "sawtooth");
+    tone(147, t + 0.05, 0.45, 0.1, "sawtooth");
+  }
+
+  window.XmasAudio = { whistle, ding, note, buzz };
 })();
