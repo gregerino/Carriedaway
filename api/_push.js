@@ -35,10 +35,10 @@ export function pushConfigured() {
 /**
  * Skickar en notis till alla enheter som en spelare har registrerat.
  * Prenumerationer som inte längre finns (404/410) städas bort.
- * Returnerar antal lyckade utskick.
+ * Returnerar { sent, total }: lyckade utskick och antal registrerade enheter.
  */
 export async function sendToPlayer(player, payload) {
-  if (!pushConfigured()) return 0;
+  if (!pushConfigured()) return { sent: 0, total: 0 };
   const subs = (await redis.hgetall(subsKey(player))) ?? {};
   const body = JSON.stringify(payload);
   const results = await Promise.allSettled(
@@ -50,7 +50,8 @@ export async function sendToPlayer(player, payload) {
         return false;
       }
       try {
-        await webpush.sendNotification(sub, body, { TTL: 60 * 60 * 6, urgency: "high", topic: "mariahton" });
+        // Obs: inget "topic" – Apples pushtjänst (iPhone) avvisar det med 400 BadWebPushTopic
+        await webpush.sendNotification(sub, body, { TTL: 60 * 60 * 6, urgency: "high" });
         return true;
       } catch (err) {
         if (err.statusCode === 404 || err.statusCode === 410) {
@@ -62,5 +63,5 @@ export async function sendToPlayer(player, payload) {
       }
     }),
   );
-  return results.filter((r) => r.status === "fulfilled" && r.value).length;
+  return { sent: results.filter((r) => r.status === "fulfilled" && r.value).length, total: results.length };
 }

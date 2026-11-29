@@ -908,12 +908,18 @@
         ?? (await swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyToBytes(publicKey) }));
       await pushApi({ action: "subscribe", player: me, subscription: sub.toJSON() });
       try { localStorage.setItem(PUSH_PLAYER_KEY, me); } catch {}
-      await pushApi({ action: "test", player: me });
-      await updateNotifyUi("✅ Klart! En testnotis är på väg 💋");
+      const { sent, total } = await pushApi({ action: "test", player: me });
+      await updateNotifyUi(sent ? "✅ Klart! En testnotis är på väg 💋" : testResultText(sent, total));
       window.XmasAudio.ding();
     } catch (err) {
       await updateNotifyUi(`⚠️ ${err.message}`);
     }
+  }
+
+  function testResultText(sent, total) {
+    if (sent) return "📨 Testnotis skickad!";
+    if (!total) return "⚠️ Hittade ingen registrerad enhet. Slå av och på igen.";
+    return "⚠️ Enheten är registrerad, men notisen gick inte fram just nu. Försök igen om en stund.";
   }
 
   async function disablePush() {
@@ -954,8 +960,8 @@
   $("#notify-off").addEventListener("click", disablePush);
   $("#notify-test").addEventListener("click", async () => {
     try {
-      const { sent } = await pushApi({ action: "test", player: localStorage.getItem(PUSH_PLAYER_KEY) || me });
-      updateNotifyUi(sent ? "📨 Testnotis skickad!" : "⚠️ Hittade ingen registrerad enhet. Slå av och på igen.");
+      const { sent, total } = await pushApi({ action: "test", player: localStorage.getItem(PUSH_PLAYER_KEY) || me });
+      updateNotifyUi(testResultText(sent, total));
     } catch (err) {
       updateNotifyUi(`⚠️ ${err.message}`);
     }

@@ -47,12 +47,12 @@ export default async function handler(req, res) {
 
     if (action === "test") {
       const names = await readNames();
-      const sent = await sendToPlayer(player, {
+      const { sent, total } = await sendToPlayer(player, {
         title: "🔔 Mariahton-notiser är på!",
         body: `Hej ${names[player]}! Du får en notis när ${names[player === "p1" ? "p2" : "p1"]} hör låten 💋`,
         tag: "mariahton-test",
       });
-      return res.status(200).json({ ok: true, sent });
+      return res.status(200).json({ ok: true, sent, total });
     }
 
     return res.status(400).json({ error: "Okänd åtgärd" });
