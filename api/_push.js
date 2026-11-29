@@ -4,6 +4,24 @@ import { redis } from "./_redis.js";
 // Prenumerationer sparas per spelare: hash där fältet är endpoint och värdet är prenumerationen.
 export const subsKey = (player) => `mariahton:push:${player}`;
 
+// Bara riktiga pushtjänster får ta emot utskick, annars kan vem som helst få servern
+// att skicka förfrågningar till valfri adress (SSRF).
+const PUSH_HOSTS = ["fcm.googleapis.com", "android.googleapis.com", "updates.push.services.mozilla.com", "web.push.apple.com"];
+const PUSH_SUFFIXES = [".push.services.mozilla.com", ".push.apple.com", ".notify.windows.com"];
+
+export function isAllowedEndpoint(endpoint) {
+  try {
+    const u = new URL(endpoint);
+    const host = u.hostname.toLowerCase();
+    // Endast för det lokala ände-till-ände-testet; ignoreras alltid på Vercel
+    if (!process.env.VERCEL && process.env.MARIAHTON_PUSH_ALLOW_LOCALHOST === "1" && host === "localhost") return true;
+    if (u.protocol !== "https:" || (u.port && u.port !== "443") || u.username || u.password) return false;
+    return PUSH_HOSTS.includes(host) || PUSH_SUFFIXES.some((s) => host.endsWith(s));
+  } catch {
+    return false;
+  }
+}
+
 let configured = false;
 export function pushConfigured() {
   if (configured) return true;
@@ -26,6 +44,11 @@ export async function sendToPlayer(player, payload) {
   const results = await Promise.allSettled(
     Object.entries(subs).map(async ([endpoint, raw]) => {
       const sub = typeof raw === "string" ? JSON.parse(raw) : raw;
+      // Kontrollera igen innan utskick (skyddar även mot gamla/manipulerade poster)
+      if (!isAllowedEndpoint(sub?.endpoint) || sub.endpoint !== endpoint) {
+        await redis.hdel(subsKey(player), endpoint);
+        return false;
+      }
       try {
         await webpush.sendNotification(sub, body, { TTL: 60 * 60 * 6, urgency: "high", topic: "mariahton" });
         return true;

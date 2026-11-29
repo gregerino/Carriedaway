@@ -1,5 +1,5 @@
 import { redis, PLAYERS, readNames } from "./_redis.js";
-import { subsKey, pushConfigured, sendToPlayer } from "./_push.js";
+import { subsKey, pushConfigured, sendToPlayer, isAllowedEndpoint } from "./_push.js";
 
 // GET  /api/push              → { publicKey } (VAPID-nyckeln webbläsaren behöver för att prenumerera)
 // POST /api/push { action: "subscribe",   player, subscription }
@@ -22,7 +22,11 @@ export default async function handler(req, res) {
 
     if (action === "subscribe") {
       const ep = subscription?.endpoint;
-      if (typeof ep !== "string" || !ep.startsWith("https://") || !subscription?.keys?.p256dh || !subscription?.keys?.auth) {
+      const { p256dh, auth } = subscription?.keys ?? {};
+      if (
+        typeof ep !== "string" || ep.length > 1024 || !isAllowedEndpoint(ep) ||
+        typeof p256dh !== "string" || p256dh.length > 200 || typeof auth !== "string" || auth.length > 100
+      ) {
         return res.status(400).json({ error: "Ogiltig prenumeration" });
       }
       // En enhet hör bara till en spelare: ta bort den från den andra om den fanns där
