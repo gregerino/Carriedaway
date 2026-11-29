@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/style.css" />
+  <link rel="preload" href="/mariah.webp" as="image" type="image/webp" />
 </head>
 <body>
   <canvas id="snow" aria-hidden="true"></canvas>
@@ -94,7 +95,7 @@
     <!-- ======= Höger: låten, statistik, logg ======= -->
     <div class="col col-right">
     <section class="panel song" aria-label="Nu spelas">
-      <div class="vinyl" aria-hidden="true"><div class="vinyl-label">🎄</div></div>
+      <div class="vinyl" aria-hidden="true"><div class="vinyl-label"><img src="/mariah.webp" alt="" /></div></div>
       <div class="song-info">
         <p class="now-playing">Nu spelas</p>
         <strong>All I Want for Christmas Is You</strong>
@@ -125,6 +126,12 @@
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Mariah kikar fram när någon hört låten -->
+  <div id="peek" class="peek" aria-live="polite">
+    <p class="peek-bubble"></p>
+    <img src="/mariah.webp" alt="Mariah Carey i röd paljettklänning framför en julkrans" />
+  </div>
 
   <script src="/audio.js"></script>
   <script src="/effects.js"></script>

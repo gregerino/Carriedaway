@@ -321,6 +321,7 @@
     introPlayer?.pauseVideo?.();
     introEl.classList.add("closing");
     setTimeout(() => { introEl.hidden = true; }, 800);
+    setTimeout(() => peek("It's tiiime! 🎄 Välkommen till Mariahton!", 3400), 900);
     startSong();
   }
 
@@ -419,6 +420,17 @@
   addEventListener("keydown", (e) => { if (e.key === "Escape" && !introDone) finishIntro(); });
 
   /* ================= Interaktion ================= */
+  // Mariah kikar upp i hörnet med en pratbubbla
+  function peek(msg, ms = 2800) {
+    const el = $("#peek");
+    $(".peek-bubble", el).textContent = msg;
+    el.classList.remove("show");
+    void el.offsetWidth;
+    el.classList.add("show");
+    clearTimeout(peek.timer);
+    peek.timer = setTimeout(() => el.classList.remove("show"), ms);
+  }
+
   function toast(msg) {
     const t = $("#toast");
     t.textContent = msg;
@@ -428,13 +440,14 @@
   }
 
   const CHEERS = [
-    "Aj då! Mariah fick dig igen 😱",
+    "Haha, jag fick dig, {name}! 😘",
+    "Aj då! Jag fick dig igen 😱",
     "All I want for Christmas is… att slippa den 🙈",
     "Ännu en lyssning, motståndaren jublar 🎉",
-    "Visseltonen hann ifatt dig 🎤",
+    "Min visselton hann ifatt dig 🎤",
     "Ho ho ho… nej! 🎅",
     "Bjällrorna har talat 🔔",
-    "Det går inte att fly från Mariah ❄️",
+    "Du kan inte fly från mig, {name} ❄️",
   ];
 
   async function onHit(e) {
@@ -448,7 +461,7 @@
     window.XmasAudio.whistle();
     try {
       render(await api({ action: "add", player }));
-      toast(CHEERS[Math.floor(Math.random() * CHEERS.length)]);
+      peek(CHEERS[Math.floor(Math.random() * CHEERS.length)].replace("{name}", state.names[player]));
     } catch (err) {
       toast(`⚠️ ${err.message}`);
     } finally {
