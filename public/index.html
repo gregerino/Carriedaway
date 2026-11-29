@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Mariahton 🎄 All I Want for Christmas Is You-tävlingen</title>
-  <meta name="description" content="Vem hör Mariah Careys All I Want for Christmas Is You flest gånger mellan 1 och 24 december?" />
+  <meta name="description" content="Marcus mot Gustaf: vem hör Mariah Careys All I Want for Christmas Is You flest gånger mellan 1 och 24 december?" />
   <meta name="theme-color" content="#7a0d1e" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -15,29 +15,31 @@
 <body>
   <canvas id="snow" aria-hidden="true"></canvas>
   <canvas id="confetti" aria-hidden="true"></canvas>
-
   <ul class="lights" aria-hidden="true"></ul>
 
-  <button id="music" class="music" aria-pressed="false" title="Spela julmusik">
-    <span class="music-icon">🔇</span><span class="music-label">Starta julmusiken</span>
-  </button>
-
-  <main>
-    <header class="hero">
-      <p class="kicker">Den årliga julkampen</p>
-      <h1 class="title" aria-label="Mariahton">
-        <span>M</span><span>a</span><span>r</span><span>i</span><span>a</span><span>h</span><span>t</span><span>o</span><span>n</span>
-      </h1>
-      <p class="subtitle">Vem hör <em>All I Want for Christmas Is You</em> flest gånger mellan <strong>1</strong> och <strong>24 december</strong>?</p>
+  <div class="app">
+    <!-- ======= Topp ======= -->
+    <header class="top">
+      <div class="brand">
+        <h1 class="title" aria-label="Mariahton">
+          <span>M</span><span>a</span><span>r</span><span>i</span><span>a</span><span>h</span><span>t</span><span>o</span><span>n</span>
+        </h1>
+        <p class="tagline">Vem hör <em>All I Want for Christmas Is You</em> flest gånger 1–24 december?</p>
+      </div>
       <p id="status" class="status">Laddar tävlingen…</p>
+      <button id="music" class="music" aria-pressed="false">
+        <span class="music-icon">▶</span><span class="music-label">Spela låten</span>
+      </button>
     </header>
 
-    <section class="arena" aria-label="Poängtavla">
+    <!-- ======= Vänster: tävlingen ======= -->
+    <div class="col col-left">
+    <section class="panel arena" aria-label="Poängtavla">
       <article class="player" data-player="p1">
         <div class="crown" aria-hidden="true">👑</div>
-        <button class="name" data-rename="p1" title="Klicka för att byta namn">Spelare 1</button>
+        <button class="name" data-rename="p1" title="Klicka för att byta namn">Marcus</button>
         <div class="count" aria-live="polite">0</div>
-        <div class="count-label">lyssningar</div>
+        <div class="player-meta"><span class="today-count">0</span> idag · <span class="streak">0</span> dagar i rad 🔥</div>
         <button class="hit" data-hit="p1"><span>🎶 Jag hörde den!</span></button>
         <button class="undo" data-undo="p1">ångra senaste</button>
       </article>
@@ -50,35 +52,58 @@
 
       <article class="player" data-player="p2">
         <div class="crown" aria-hidden="true">👑</div>
-        <button class="name" data-rename="p2" title="Klicka för att byta namn">Spelare 2</button>
+        <button class="name" data-rename="p2" title="Klicka för att byta namn">Gustaf</button>
         <div class="count" aria-live="polite">0</div>
-        <div class="count-label">lyssningar</div>
+        <div class="player-meta"><span class="today-count">0</span> idag · <span class="streak">0</span> dagar i rad 🔥</div>
         <button class="hit" data-hit="p2"><span>🎶 Jag hörde den!</span></button>
         <button class="undo" data-undo="p2">ångra senaste</button>
       </article>
     </section>
 
-    <section class="calendar-wrap">
-      <h2>Adventskalendern</h2>
-      <p class="section-sub">Varje lucka visar hur många gånger ni hörde låten den dagen.</p>
+    <section class="panel stats" aria-label="Statistik">
+      <div class="stat"><span class="stat-value" id="st-total">0</span><span class="stat-label">lyssningar totalt</span></div>
+      <div class="stat"><span class="stat-value" id="st-minutes">0</span><span class="stat-label">minuter Mariah</span></div>
+      <div class="stat"><span class="stat-value" id="st-today">0</span><span class="stat-label">idag tillsammans</span></div>
+      <div class="stat"><span class="stat-value" id="st-best">–</span><span class="stat-label">rekorddag</span></div>
+      <div class="stat"><span class="stat-value" id="st-pace">0</span><span class="stat-label">snitt/dag</span></div>
+    </section>
+
+    <section class="panel calendar-wrap">
+      <h2>Adventskalendern <small><span class="dot p1"></span><span class="lbl-p1">Marcus</span> <span class="dot p2"></span><span class="lbl-p2">Gustaf</span></small></h2>
       <ol id="calendar" class="calendar"></ol>
     </section>
 
-    <section class="facts-wrap">
-      <h2>Visste du att…</h2>
-      <p class="section-sub">Fun facts om julens mest spelade låt. Klicka på ett kort för att vända det!</p>
-      <div id="facts" class="facts"></div>
+    </div>
+
+    <!-- ======= Höger: låten, fakta, logg ======= -->
+    <div class="col col-right">
+    <section class="panel song">
+      <div class="video"><div id="yt"></div></div>
+      <div class="song-meta">
+        <div>
+          <strong>All I Want for Christmas Is You</strong>
+          <span>Mariah Carey · 1994 · 4:01</span>
+        </div>
+        <a class="spotify" href="https://open.spotify.com/track/0bYg9bo50gSsH3LtXe2SQn" target="_blank" rel="noopener">Spotify ↗</a>
+      </div>
     </section>
 
-    <section class="log-wrap">
+    <section class="panel facts-wrap">
+      <h2>Visste du att… <span class="fact-count" id="fact-count"></span></h2>
+      <div id="facts" class="facts" aria-live="polite"></div>
+      <div class="fact-nav">
+        <button id="fact-prev" aria-label="Föregående">‹</button>
+        <div id="fact-dots" class="fact-dots"></div>
+        <button id="fact-next" aria-label="Nästa">›</button>
+      </div>
+    </section>
+
+    <section class="panel log-wrap">
       <h2>Senaste lyssningarna</h2>
-      <ul id="log" class="log"><li class="log-empty">Inga lyssningar ännu. Låten väntar… ❄️</li></ul>
+      <ul id="log" class="log"><li class="log-empty">Inga lyssningar ännu ❄️</li></ul>
     </section>
-
-    <footer>
-      <p>Mariahton · Ett hemmabygge mellan två vänner · Musiken är syntad <em>Jingle Bells</em> (fri från upphovsrätt)</p>
-    </footer>
-  </main>
+    </div>
+  </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
@@ -86,5 +111,6 @@
   <script src="/effects.js"></script>
   <script src="/facts.js"></script>
   <script src="/app.js"></script>
+  <script src="https://www.youtube.com/iframe_api" async></script>
 </body>
 </html>

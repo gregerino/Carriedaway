@@ -3,12 +3,15 @@
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
   const POLL_MS = 10_000;
+  const FACT_MS = 9_000;
+  const SONG_SECONDS = 241; // 4:01
+  const VIDEO_ID = "yXQViqx6GMY"; // Officiella videon, MariahCareyVEVO
   const PLAYER_COLOR = { p1: "#ff4d6d", p2: "#2ecc8f" };
 
   let state = null;
   let busy = false;
 
-  /* ---------- API ---------- */
+  /* ================= API ================= */
   async function api(body) {
     const res = await fetch("/api/hits", body
       ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
@@ -26,11 +29,31 @@
     }
   }
 
-  /* ---------- Rendering ---------- */
+  /* ================= Hjälpare ================= */
+  const isoDay = (day) => `${state.year}-12-${String(day).padStart(2, "0")}`;
+  const dayCount = (p, day) => state.days[`${p}:${isoDay(day)}`] ?? 0;
+  const todayNum = () => {
+    const [, m, d] = state.today.split("-").map(Number);
+    return m === 12 ? Math.min(d, 24) : 0;
+  };
+
+  // Antal dagar i rad (fram till idag) med minst en lyssning.
+  // Har man inte lyssnat idag än räknas sviten fram till igår, så den bryts inte på morgonen.
+  function streak(p) {
+    let day = todayNum();
+    if (day === 0) return 0;
+    if (dayCount(p, day) === 0) day -= 1;
+    let n = 0;
+    while (day >= 1 && dayCount(p, day) > 0) { n++; day--; }
+    return n;
+  }
+
+  /* ================= Rendering ================= */
   function render(next) {
     const prev = state;
     state = next;
     const { counts, names, open } = state;
+    const today = todayNum();
 
     for (const p of ["p1", "p2"]) {
       const card = $(`.player[data-player="${p}"]`);
@@ -44,8 +67,11 @@
           countEl.classList.add("bump");
         }
       }
+      $(".today-count", card).textContent = today ? dayCount(p, today) : 0;
+      $(".streak", card).textContent = streak(p);
       $(".hit", card).disabled = !open;
       $(".undo", card).disabled = !open || counts[p] === 0;
+      $(`.lbl-${p}`).textContent = names[p];
     }
 
     // Ledare + dragkamp
@@ -59,9 +85,32 @@
       ? (a === 0 ? "Ingen har hört den än!" : "Dött lopp! 🤝")
       : `${a > b ? names.p1 : names.p2} leder med ${Math.abs(a - b)}`;
 
+    renderStats();
     renderStatus();
     renderCalendar();
     renderLog();
+  }
+
+  function renderStats() {
+    const total = state.counts.p1 + state.counts.p2;
+    const today = todayNum();
+    $("#st-total").textContent = total;
+    $("#st-minutes").textContent = Math.round((total * SONG_SECONDS) / 60);
+    $("#st-today").textContent = today ? dayCount("p1", today) + dayCount("p2", today) : 0;
+
+    let best = null;
+    for (let d = 1; d <= 24; d++) {
+      for (const p of ["p1", "p2"]) {
+        const c = dayCount(p, d);
+        if (c > 0 && (!best || c > best.c)) best = { c, d, p };
+      }
+    }
+    $("#st-best").textContent = best ? `${best.c}` : "–";
+    $("#st-best").title = best ? `${state.names[best.p]}, ${best.d} december` : "";
+    $("#st-best").nextElementSibling.textContent = best
+      ? `rekorddag · ${state.names[best.p]} ${best.d}/12`
+      : "rekorddag";
+    $("#st-pace").textContent = today ? (total / today).toFixed(1).replace(".", ",") : "0";
   }
 
   function renderStatus() {
@@ -71,10 +120,10 @@
     if (open && m === 12) {
       const left = 24 - d;
       text = d === 24
-        ? "🎅 Julafton! Sista chansen att höra den idag!"
+        ? "🎅 Julafton! Sista chansen!"
         : `🎄 Dag ${d} av 24 · ${left} ${left === 1 ? "dag" : "dagar"} kvar`;
     } else if (open) {
-      text = "🧪 Testläge – tävlingen är öppen";
+      text = "🧪 Testläge: tävlingen är öppen";
     } else if (m === 12 && d > 24) {
       const winner = counts.p1 === counts.p2 ? null : counts.p1 > counts.p2 ? names.p1 : names.p2;
       text = winner ? `🏆 ${winner} vann Mariahton ${y}!` : `🤝 Mariahton ${y} slutade oavgjort!`;
@@ -91,48 +140,48 @@
     const days = Math.floor(ms / 86_400_000);
     const hours = Math.floor((ms % 86_400_000) / 3_600_000);
     const mins = Math.floor((ms % 3_600_000) / 60_000);
-    return `⏳ Tävlingen startar om ${days} d ${hours} h ${mins} min – värm upp öronen!`;
+    return `⏳ Start om ${days} d ${hours} h ${mins} min`;
   }
 
   function renderCalendar() {
     const cal = $("#calendar");
-    const { today, days, names } = state;
-    const [, m, d] = today.split("-").map(Number);
-    const todayNum = m === 12 ? d : 0;
+    const { names } = state;
+    const today = todayNum();
     if (!cal.children.length) {
       for (let i = 1; i <= 24; i++) {
         const li = document.createElement("li");
         li.className = `door day-${i}`;
         li.innerHTML = `<span class="door-num">${i}</span>
-          <span class="door-scores"><span class="s1"></span><span class="s2"></span></span>`;
+          <span class="door-scores"><span class="s1"></span><span class="s2"></span></span>
+          <span class="door-bar"><i class="b1"></i><i class="b2"></i></span>`;
         cal.appendChild(li);
       }
     }
     [...cal.children].forEach((li, idx) => {
       const day = idx + 1;
-      const iso = `${state.year}-12-${String(day).padStart(2, "0")}`;
-      const s1 = days[`p1:${iso}`] ?? 0;
-      const s2 = days[`p2:${iso}`] ?? 0;
-      li.classList.toggle("today", day === todayNum);
-      li.classList.toggle("future", day > todayNum);
-      $(".s1", li).textContent = `${initial(names.p1)} ${s1}`;
-      $(".s2", li).textContent = `${initial(names.p2)} ${s2}`;
-      li.title = `${day} december – ${names.p1}: ${s1}, ${names.p2}: ${s2}`;
+      const s1 = dayCount("p1", day);
+      const s2 = dayCount("p2", day);
+      li.classList.toggle("today", day === today);
+      li.classList.toggle("future", day > today);
+      $(".s1", li).textContent = s1;
+      $(".s2", li).textContent = s2;
+      const sum = s1 + s2;
+      $(".b1", li).style.width = sum ? `${(s1 / sum) * 100}%` : "0";
+      $(".b2", li).style.width = sum ? `${(s2 / sum) * 100}%` : "0";
+      li.title = `${day} december: ${names.p1} ${s1}, ${names.p2} ${s2}`;
     });
   }
-
-  const initial = (name) => [...name.trim()][0]?.toUpperCase() ?? "?";
 
   function renderLog() {
     const log = $("#log");
     const { log: entries, names } = state;
     if (!entries.length) {
-      log.innerHTML = '<li class="log-empty">Inga lyssningar ännu. Låten väntar… ❄️</li>';
+      log.innerHTML = '<li class="log-empty">Inga lyssningar ännu ❄️</li>';
       return;
     }
     const fmt = new Intl.DateTimeFormat("sv-SE", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
     log.innerHTML = "";
-    for (const e of entries.slice(0, 10)) {
+    for (const e of entries) {
       const li = document.createElement("li");
       li.style.setProperty("--lc", PLAYER_COLOR[e.p]);
       const who = document.createElement("span");
@@ -145,31 +194,83 @@
     }
   }
 
-  /* ---------- Fun facts ---------- */
+  /* ================= Fun facts-karusell ================= */
+  const facts = window.MARIAH_FACTS;
+  const tints = ["#c8102e", "#0f7a4a", "#b8860b", "#8e2de2", "#1f6fd1"];
+  const PER_PAGE = matchMedia("(max-width: 640px)").matches ? 1 : 2;
+  const pages = Math.ceil(facts.length / PER_PAGE);
+  let page = 0;
+  let factTimer = null;
+
   function renderFacts() {
     const wrap = $("#facts");
-    const tints = ["#c8102e", "#0f7a4a", "#b8860b", "#8e2de2", "#1f6fd1"];
-    window.MARIAH_FACTS.forEach((f, i) => {
-      const btn = document.createElement("button");
-      btn.className = "fact";
-      btn.style.setProperty("--fc", tints[i % tints.length]);
-      btn.setAttribute("aria-label", `Fun fact: ${f.teaser}`);
-      btn.innerHTML = `<div class="fact-inner">
-          <div class="fact-face fact-front"><div class="emoji">${f.emoji}</div>
-            <div class="teaser"></div><div class="hint">Vänd mig</div></div>
-          <div class="fact-face fact-back"><p></p></div>
-        </div>`;
-      $(".teaser", btn).textContent = f.teaser;
-      $(".fact-back p", btn).textContent = f.text;
-      btn.addEventListener("click", () => {
-        btn.classList.toggle("flipped");
-        if (btn.classList.contains("flipped")) window.XmasAudio.ding();
-      });
-      wrap.appendChild(btn);
+    wrap.innerHTML = "";
+    facts.slice(page * PER_PAGE, page * PER_PAGE + PER_PAGE).forEach((f, i) => {
+      const idx = page * PER_PAGE + i;
+      const el = document.createElement("article");
+      el.className = "fact";
+      el.style.setProperty("--fc", tints[idx % tints.length]);
+      el.innerHTML = '<div class="emoji"></div><div><h3></h3><p></p></div>';
+      $(".emoji", el).textContent = f.emoji;
+      $("h3", el).textContent = f.teaser;
+      $("p", el).textContent = f.text;
+      wrap.appendChild(el);
     });
+    $("#fact-count").textContent = `${page + 1} / ${pages}`;
+    $$("#fact-dots button").forEach((d, i) => d.classList.toggle("active", i === page));
   }
 
-  /* ---------- Interaktion ---------- */
+  function goFact(n, manual) {
+    page = (n + pages) % pages;
+    renderFacts();
+    if (manual) window.XmasAudio.ding();
+    clearInterval(factTimer);
+    factTimer = setInterval(() => goFact(page + 1), FACT_MS);
+  }
+
+  for (let i = 0; i < pages; i++) {
+    const dot = document.createElement("button");
+    dot.setAttribute("aria-label", `Visa fakta ${i + 1}`);
+    dot.addEventListener("click", () => goFact(i, true));
+    $("#fact-dots").appendChild(dot);
+  }
+  $("#fact-prev").addEventListener("click", () => goFact(page - 1, true));
+  $("#fact-next").addEventListener("click", () => goFact(page + 1, true));
+  $(".facts-wrap").addEventListener("mouseenter", () => clearInterval(factTimer));
+  $(".facts-wrap").addEventListener("mouseleave", () => goFact(page));
+
+  /* ================= Låten (YouTube) ================= */
+  let yt = null;
+  let ytReady = false;
+  const musicBtn = $("#music");
+
+  function setMusicUi(playing) {
+    musicBtn.setAttribute("aria-pressed", String(playing));
+    $(".music-icon", musicBtn).textContent = playing ? "❚❚" : "▶";
+    $(".music-label", musicBtn).textContent = playing ? "Pausa låten" : "Spela låten";
+  }
+
+  window.onYouTubeIframeAPIReady = () => {
+    yt = new YT.Player("yt", {
+      host: "https://www.youtube-nocookie.com",
+      videoId: VIDEO_ID,
+      playerVars: { rel: 0, modestbranding: 1, playsinline: 1, loop: 1, playlist: VIDEO_ID },
+      events: {
+        onReady: () => { ytReady = true; },
+        onStateChange: (e) => setMusicUi(e.data === YT.PlayerState.PLAYING),
+      },
+    });
+  };
+
+  musicBtn.addEventListener("click", () => {
+    if (!ytReady) {
+      window.open(`https://www.youtube.com/watch?v=${VIDEO_ID}`, "_blank", "noopener");
+      return;
+    }
+    yt.getPlayerState() === YT.PlayerState.PLAYING ? yt.pauseVideo() : yt.playVideo();
+  });
+
+  /* ================= Interaktion ================= */
   function toast(msg) {
     const t = $("#toast");
     t.textContent = msg;
@@ -193,9 +294,8 @@
     busy = true;
     const rect = e.currentTarget.getBoundingClientRect();
     const x = rect.left + rect.width / 2;
-    const y = rect.top;
-    window.XmasFx.burst(x, y, PLAYER_COLOR[player]);
-    window.XmasFx.floatText(x, y, "+1 🎶");
+    window.XmasFx.burst(x, rect.top, PLAYER_COLOR[player]);
+    window.XmasFx.floatText(x, rect.top, "+1 🎶");
     window.XmasAudio.whistle();
     try {
       render(await api({ action: "add", player }));
@@ -236,15 +336,7 @@
   $$("[data-undo]").forEach((b) => b.addEventListener("click", onUndo));
   $$("[data-rename]").forEach((b) => b.addEventListener("click", onRename));
 
-  const musicBtn = $("#music");
-  musicBtn.addEventListener("click", () => {
-    const on = window.XmasAudio.toggle();
-    musicBtn.setAttribute("aria-pressed", String(on));
-    $(".music-icon", musicBtn).textContent = on ? "🔔" : "🔇";
-    $(".music-label", musicBtn).textContent = on ? "Pausa julmusiken" : "Starta julmusiken";
-  });
-
-  renderFacts();
+  goFact(0);
   refresh();
   setInterval(() => { if (!document.hidden) refresh(); }, POLL_MS);
   setInterval(() => { if (state && !state.open) renderStatus(); }, 30_000);

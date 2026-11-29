@@ -8,7 +8,7 @@ const redis = new Redis({
 });
 
 const PLAYERS = ["p1", "p2"];
-const DEFAULT_NAMES = { p1: "Spelare 1", p2: "Spelare 2" };
+const DEFAULT_NAMES = { p1: "Marcus", p2: "Gustaf" };
 const TZ = "Europe/Stockholm";
 
 /** Dagens datum i svensk tid som { year, month, day, iso }. */
