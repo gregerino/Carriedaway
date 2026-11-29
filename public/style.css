@@ -42,6 +42,20 @@ body::before {
     linear-gradient(180deg, var(--night) 0%, var(--night-2) 60%, #1d3a63 100%);
 }
 
+/* Bakom iPhonens statusfält i webbappsläget (black-translucent) */
+body::after {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top, 0px);
+  z-index: 45;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(12, 26, 46, 0.98), rgba(12, 26, 46, 0.85));
+}
+body.mariah-mode::after { background: linear-gradient(180deg, rgba(58, 11, 46, 0.98), rgba(58, 11, 46, 0.85)); }
+
 /* Snö/konfetti: egna GPU-lager, och 100lvh (största viewporten) så att de inte ändrar
    storlek när mobilens adressfält fälls in/ut under scroll */
 #snow, #confetti {
@@ -68,7 +82,11 @@ body::before {
   gap: var(--gap);
   max-width: 1600px;
   margin: 0 auto;
-  padding: 34px 18px 18px;
+  padding:
+    calc(34px + env(safe-area-inset-top, 0px))
+    max(18px, env(safe-area-inset-right, 0px))
+    18px
+    max(18px, env(safe-area-inset-left, 0px));
 }
 .top { grid-column: 1 / -1; }
 .col { display: flex; flex-direction: column; gap: var(--gap); min-height: 0; }
@@ -113,7 +131,7 @@ h2 small {
 /* ================= Julbelysning ================= */
 .lights {
   position: fixed;
-  top: -14px;
+  top: calc(-14px + env(safe-area-inset-top, 0px));
   left: 0;
   right: 0;
   z-index: 20;
@@ -532,7 +550,7 @@ h2 small {
   align-items: center;
   justify-content: center;
   gap: 16px;
-  padding: 20px;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 20px calc(20px + env(safe-area-inset-bottom, 0px));
   background: radial-gradient(ellipse at center, rgba(122, 13, 30, 0.85), rgba(6, 12, 24, 0.97) 70%);
   backdrop-filter: blur(6px);
   transition: opacity 0.8s ease, visibility 0.8s;
@@ -870,7 +888,14 @@ h2 small {
   .log { max-height: 280px; }
 }
 @media (max-width: 640px) {
-  .app { padding: 26px 10px calc(14px + env(safe-area-inset-bottom)); gap: 10px; }
+  .app {
+    padding:
+      calc(26px + env(safe-area-inset-top, 0px))
+      max(10px, env(safe-area-inset-right, 0px))
+      calc(14px + env(safe-area-inset-bottom, 0px))
+      max(10px, env(safe-area-inset-left, 0px));
+    gap: 10px;
+  }
   .col { gap: 10px; }
   .panel { padding: 12px; border-radius: 16px; }
   h2 { font-size: 22px; }
