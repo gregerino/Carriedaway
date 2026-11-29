@@ -28,19 +28,26 @@
       c.height = innerHeight * dpr;
       c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
     }
-    const n = reduced ? 0 : Math.min(180, Math.floor((innerWidth * innerHeight) / 9000));
+    const n = reduced ? 0 : Math.min(420, Math.max(110, Math.floor((innerWidth * innerHeight) / 3800)));
     flakes = Array.from({ length: n }, () => newFlake(true));
   }
 
   function newFlake(anywhere) {
+    // Mest mellanstora flingor, några riktigt stora; ca 12 % ritas som ❄-kristaller
+    const r = 1.6 + Math.random() ** 2 * 6.5;
+    const crystal = Math.random() < 0.12;
     return {
       x: Math.random() * innerWidth,
-      y: anywhere ? Math.random() * innerHeight : -10,
-      r: 1 + Math.random() * 3.2,
-      vy: 0.4 + Math.random() * 1.2,
+      y: anywhere ? Math.random() * innerHeight : -30,
+      r,
+      crystal,
+      size: 14 + Math.random() * 18,
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 0.02,
+      vy: 0.45 + r * 0.16 + Math.random() * 0.7, // större flingor faller lite fortare
       phase: Math.random() * Math.PI * 2,
-      sway: 0.3 + Math.random() * 0.8,
-      o: 0.4 + Math.random() * 0.6,
+      sway: 0.3 + Math.random() * 0.9,
+      o: 0.5 + Math.random() * 0.5,
     };
   }
 
@@ -81,11 +88,23 @@
     for (const f of flakes) {
       f.y += f.vy;
       f.x += Math.sin(t + f.phase) * f.sway * 0.5;
-      if (f.y > innerHeight + 10) Object.assign(f, newFlake(false));
+      if (f.y > innerHeight + 30) Object.assign(f, newFlake(false));
       sctx.globalAlpha = f.o;
-      sctx.beginPath();
-      sctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      sctx.fill();
+      if (f.crystal) {
+        f.rot += f.vr;
+        sctx.save();
+        sctx.translate(f.x, f.y);
+        sctx.rotate(f.rot);
+        sctx.font = `${f.size}px serif`;
+        sctx.textAlign = "center";
+        sctx.textBaseline = "middle";
+        sctx.fillText("❄\uFE0E", 0, 0); // \uFE0E = textvariant, så den blir vit och inte en blå emoji
+        sctx.restore();
+      } else {
+        sctx.beginPath();
+        sctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        sctx.fill();
+      }
     }
     sctx.globalAlpha = 1;
 
