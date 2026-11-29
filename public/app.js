@@ -650,20 +650,22 @@
   /* ================= 1. Var hörde du den? ================= */
   // Nycklarna måste matcha PLACES i api/hits.js
   const PLACES = {
-    mat: { label: "Mataffär", emoji: "🛒", phrase: "i mataffären" },
-    radio: { label: "Radio", emoji: "📻", phrase: "på radion" },
-    stream: { label: "Spotify / streaming", emoji: "🎧", phrase: "på Spotify" },
-    jobb: { label: "Jobbet / skolan", emoji: "💼", phrase: "på jobbet" },
-    fest: { label: "Fest", emoji: "🎉", phrase: "på en fest" },
-    bil: { label: "Bilen", emoji: "🚗", phrase: "i bilen" },
-    tv: { label: "TV / film", emoji: "📺", phrase: "på TV" },
-    butik: { label: "Butik / galleria", emoji: "🏬", phrase: "i en butik" },
-    annat: { label: "Någon annanstans", emoji: "❓", phrase: "någonstans" },
+    mat: { short: "Mataffär", label: "Mataffär", emoji: "🛒", phrase: "i mataffären" },
+    radio: { short: "Radio", label: "Radio", emoji: "📻", phrase: "på radion" },
+    stream: { short: "Spotify", label: "Spotify / streaming", emoji: "🎧", phrase: "på Spotify" },
+    jobb: { short: "Jobbet", label: "Jobbet / skolan", emoji: "💼", phrase: "på jobbet" },
+    fest: { short: "Fest", label: "Fest", emoji: "🎉", phrase: "på en fest" },
+    bil: { short: "Bilen", label: "Bilen", emoji: "🚗", phrase: "i bilen" },
+    tv: { short: "TV", label: "TV / film", emoji: "📺", phrase: "på TV" },
+    butik: { short: "Butik", label: "Butik / galleria", emoji: "🏬", phrase: "i en butik" },
+    annat: { short: "Annat", label: "Någon annanstans", emoji: "❓", phrase: "någonstans" },
   };
   for (const [key, pl] of Object.entries(PLACES)) {
     const b = document.createElement("button");
     b.className = "peek-place";
-    b.textContent = pl.emoji;
+    b.innerHTML = '<span class="pp-emoji" aria-hidden="true"></span><span class="pp-label"></span>';
+    $(".pp-emoji", b).textContent = pl.emoji;
+    $(".pp-label", b).textContent = pl.short;
     b.title = pl.label;
     b.setAttribute("aria-label", pl.label);
     b.addEventListener("click", () => choosePlace(key));

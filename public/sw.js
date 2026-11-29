@@ -14,8 +14,7 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || "Någon hörde låten!",
-      icon: "/icon-192.png",
-      badge: "/icon-192.png",
+      icon: "/icon-192.png?v=2",
       tag: data.tag || "mariahton",
       renotify: true,
       vibrate: [120, 60, 120, 60, 240],
