@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Mariahton 🎄 All I Want for Christmas Is You-tävlingen</title>
   <meta name="description" content="Marcus mot Gustaf: vem hör Mariah Careys All I Want for Christmas Is You flest gånger mellan 1 och 24 december?" />
   <meta name="theme-color" content="#7a0d1e" />
@@ -17,6 +17,20 @@
   <canvas id="confetti" aria-hidden="true"></canvas>
   <ul class="lights" aria-hidden="true"></ul>
 
+  <!-- ======= Intro: Mariah tinar upp (0:00–0:17) ======= -->
+  <div id="intro" class="intro" role="dialog" aria-label="Intro">
+    <p class="intro-kicker">🎄 Mariahton 🎄</p>
+    <div class="intro-video"><div id="intro-yt"></div></div>
+    <div class="intro-bar"><div id="intro-progress"></div></div>
+    <div class="intro-actions">
+      <button id="intro-sound" class="intro-sound" hidden>🔊 Slå på ljudet</button>
+      <button id="intro-skip" class="intro-skip">Gå vidare ›</button>
+    </div>
+  </div>
+
+  <!-- Den dolda spelaren för låten -->
+  <div class="hidden-player" aria-hidden="true"><div id="yt"></div></div>
+
   <div class="app">
     <!-- ======= Topp ======= -->
     <header class="top">
@@ -24,12 +38,13 @@
         <h1 class="title" aria-label="Mariahton">
           <span>M</span><span>a</span><span>r</span><span>i</span><span>a</span><span>h</span><span>t</span><span>o</span><span>n</span>
         </h1>
-        <p class="tagline">Vem hör <em>All I Want for Christmas Is You</em> flest gånger 1–24 december?</p>
+        <p class="tagline">Den som hör <em>All I Want for Christmas Is You</em> minst gånger 1–24 december vinner!</p>
       </div>
       <p id="status" class="status">Laddar tävlingen…</p>
       <button id="music" class="music" aria-pressed="false">
         <span class="music-icon">▶</span><span class="music-label">Spela låten</span>
       </button>
+      <button id="replay-intro" class="replay" title="Se introt igen" aria-label="Se introt igen">🎬</button>
     </header>
 
     <!-- ======= Vänster: tävlingen ======= -->
@@ -64,7 +79,7 @@
       <div class="stat"><span class="stat-value" id="st-total">0</span><span class="stat-label">lyssningar totalt</span></div>
       <div class="stat"><span class="stat-value" id="st-minutes">0</span><span class="stat-label">minuter Mariah</span></div>
       <div class="stat"><span class="stat-value" id="st-today">0</span><span class="stat-label">idag tillsammans</span></div>
-      <div class="stat"><span class="stat-value" id="st-best">–</span><span class="stat-label">rekorddag</span></div>
+      <div class="stat"><span class="stat-value" id="st-best">–</span><span class="stat-label">värsta dag</span></div>
       <div class="stat"><span class="stat-value" id="st-pace">0</span><span class="stat-label">snitt/dag</span></div>
     </section>
 
@@ -77,14 +92,19 @@
 
     <!-- ======= Höger: låten, fakta, logg ======= -->
     <div class="col col-right">
-    <section class="panel song">
-      <div class="video"><div id="yt"></div></div>
-      <div class="song-meta">
-        <div>
-          <strong>All I Want for Christmas Is You</strong>
-          <span>Mariah Carey · 1994 · 4:01</span>
+    <section class="panel song" aria-label="Nu spelas">
+      <div class="vinyl" aria-hidden="true"><div class="vinyl-label">🎄</div></div>
+      <div class="song-info">
+        <p class="now-playing">Nu spelas</p>
+        <strong>All I Want for Christmas Is You</strong>
+        <span class="artist">Mariah Carey · 1994</span>
+        <div class="progress"><div id="song-progress"></div></div>
+        <div class="song-times"><span id="song-time">0:00</span><span>4:01</span></div>
+        <div class="song-controls">
+          <button id="song-toggle" class="song-btn" aria-label="Spela/pausa">▶</button>
+          <button id="song-mute" class="song-btn" aria-label="Ljud av/på">🔊</button>
+          <a class="spotify" href="https://open.spotify.com/track/0bYg9bo50gSsH3LtXe2SQn" target="_blank" rel="noopener">Spotify ↗</a>
         </div>
-        <a class="spotify" href="https://open.spotify.com/track/0bYg9bo50gSsH3LtXe2SQn" target="_blank" rel="noopener">Spotify ↗</a>
       </div>
     </section>
 

@@ -76,14 +76,15 @@
 
     // Ledare + dragkamp
     const [a, b] = [counts.p1, counts.p2];
-    $('.player[data-player="p1"]').classList.toggle("leading", a > b);
-    $('.player[data-player="p2"]').classList.toggle("leading", b > a);
-    const share = a + b === 0 ? 50 : 15 + (a / (a + b)) * 70;
+    $('.player[data-player="p1"]').classList.toggle("leading", a < b);
+    $('.player[data-player="p2"]').classList.toggle("leading", b < a);
+    // Minst lyssningar leder, så dragkampen drar mot den som hört låten minst
+    const share = a + b === 0 ? 50 : 15 + (b / (a + b)) * 70;
     $(".tug-fill").style.width = `${share}%`;
     $(".tug-knot").style.left = `${share}%`;
     $(".gap").textContent = a === b
       ? (a === 0 ? "Ingen har hört den än!" : "Dött lopp! 🤝")
-      : `${a > b ? names.p1 : names.p2} leder med ${Math.abs(a - b)}`;
+      : `${a < b ? names.p1 : names.p2} leder med ${Math.abs(a - b)}`;
 
     renderStats();
     renderStatus();
@@ -108,8 +109,8 @@
     $("#st-best").textContent = best ? `${best.c}` : "–";
     $("#st-best").title = best ? `${state.names[best.p]}, ${best.d} december` : "";
     $("#st-best").nextElementSibling.textContent = best
-      ? `rekorddag · ${state.names[best.p]} ${best.d}/12`
-      : "rekorddag";
+      ? `värsta dag · ${state.names[best.p]} ${best.d}/12`
+      : "värsta dag";
     $("#st-pace").textContent = today ? (total / today).toFixed(1).replace(".", ",") : "0";
   }
 
@@ -125,7 +126,7 @@
     } else if (open) {
       text = "🧪 Testläge: tävlingen är öppen";
     } else if (m === 12 && d > 24) {
-      const winner = counts.p1 === counts.p2 ? null : counts.p1 > counts.p2 ? names.p1 : names.p2;
+      const winner = counts.p1 === counts.p2 ? null : counts.p1 < counts.p2 ? names.p1 : names.p2;
       text = winner ? `🏆 ${winner} vann Mariahton ${y}!` : `🤝 Mariahton ${y} slutade oavgjort!`;
     } else {
       text = countdownText(y);
@@ -239,36 +240,164 @@
   $(".facts-wrap").addEventListener("mouseenter", () => clearInterval(factTimer));
   $(".facts-wrap").addEventListener("mouseleave", () => goFact(page));
 
-  /* ================= Låten (YouTube) ================= */
-  let yt = null;
-  let ytReady = false;
+  /* ================= Intro + låten (YouTube) ================= */
+  const INTRO_ID = "1giQVuoTAFM"; // Mariah Carey – IT'S TIME!!
+  const INTRO_END = 17; // sekunder
+  const introEl = $("#intro");
+  const introSoundBtn = $("#intro-sound");
   const musicBtn = $("#music");
+  const songCard = $(".song");
 
-  function setMusicUi(playing) {
-    musicBtn.setAttribute("aria-pressed", String(playing));
-    $(".music-icon", musicBtn).textContent = playing ? "❚❚" : "▶";
-    $(".music-label", musicBtn).textContent = playing ? "Pausa låten" : "Spela låten";
+  let introPlayer = null;
+  let song = null;
+  let songReady = false;
+  let songPending = false; // introt är klart men spelaren inte redo än
+  let introDone = false;
+  let autoMuted = false; // webbläsaren blockerade ljud → vi spelar tyst tills någon klickar
+  let introTick = null;
+
+  const playing = (p) => p && p.getPlayerState?.() === YT.PlayerState.PLAYING;
+  const fmtTime = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
+
+  // Starta uppspelning; om webbläsaren vägrar ljud, starta ljudlöst istället.
+  function playWithFallback(player, onMuted) {
+    player.playVideo();
+    setTimeout(() => {
+      if (!playing(player)) {
+        player.mute();
+        player.playVideo();
+        onMuted();
+      }
+    }, 1200);
+  }
+
+  function setMusicUi(isPlaying) {
+    musicBtn.setAttribute("aria-pressed", String(isPlaying));
+    $(".music-icon", musicBtn).textContent = isPlaying ? "❚❚" : "▶";
+    $(".music-label", musicBtn).textContent = isPlaying ? "Pausa låten" : "Spela låten";
+    $("#song-toggle").textContent = isPlaying ? "❚❚" : "▶";
+    songCard.classList.toggle("playing", isPlaying);
+  }
+
+  function setMuteUi() {
+    const muted = song?.isMuted?.() ?? false;
+    $("#song-mute").textContent = muted ? "🔇" : "🔊";
+  }
+
+  function startSong() {
+    if (!songReady) { songPending = true; return; }
+    if (autoMuted) song.mute();
+    playWithFallback(song, () => {
+      autoMuted = true;
+      setMuteUi();
+      toast("🔇 Tryck var som helst för att slå på ljudet");
+    });
+    setTimeout(setMuteUi, 1500);
+  }
+
+  function finishIntro() {
+    if (introDone) return;
+    introDone = true;
+    clearInterval(introTick);
+    introPlayer?.pauseVideo?.();
+    introEl.classList.add("closing");
+    setTimeout(() => { introEl.hidden = true; }, 800);
+    startSong();
+  }
+
+  function showIntro() {
+    introDone = false;
+    introEl.hidden = false;
+    introEl.classList.remove("closing");
+    $("#intro-progress").style.width = "0";
+    if (song && songReady) song.pauseVideo();
+    if (introPlayer?.seekTo) {
+      introPlayer.seekTo(0, true);
+      introPlayer.unMute();
+      introPlayer.playVideo();
+      trackIntro();
+    }
+  }
+
+  function trackIntro() {
+    clearInterval(introTick);
+    introTick = setInterval(() => {
+      const t = introPlayer?.getCurrentTime?.() ?? 0;
+      $("#intro-progress").style.width = `${Math.min(100, (t / INTRO_END) * 100)}%`;
+      if (t >= INTRO_END - 0.15) finishIntro();
+    }, 200);
   }
 
   window.onYouTubeIframeAPIReady = () => {
-    yt = new YT.Player("yt", {
+    introPlayer = new YT.Player("intro-yt", {
+      host: "https://www.youtube-nocookie.com",
+      videoId: INTRO_ID,
+      playerVars: { start: 0, end: INTRO_END, controls: 0, disablekb: 1, rel: 0, playsinline: 1, modestbranding: 1, iv_load_policy: 3 },
+      events: {
+        onReady: () => {
+          if (introDone) return;
+          playWithFallback(introPlayer, () => { introSoundBtn.hidden = false; autoMuted = true; });
+          trackIntro();
+        },
+        onStateChange: (e) => { if (e.data === YT.PlayerState.ENDED) finishIntro(); },
+        onError: finishIntro,
+      },
+    });
+
+    song = new YT.Player("yt", {
       host: "https://www.youtube-nocookie.com",
       videoId: VIDEO_ID,
-      playerVars: { rel: 0, modestbranding: 1, playsinline: 1, loop: 1, playlist: VIDEO_ID },
+      playerVars: { controls: 0, rel: 0, playsinline: 1, loop: 1, playlist: VIDEO_ID },
       events: {
-        onReady: () => { ytReady = true; },
+        onReady: () => {
+          songReady = true;
+          if (songPending) startSong();
+        },
         onStateChange: (e) => setMusicUi(e.data === YT.PlayerState.PLAYING),
       },
     });
   };
 
-  musicBtn.addEventListener("click", () => {
-    if (!ytReady) {
-      window.open(`https://www.youtube.com/watch?v=${VIDEO_ID}`, "_blank", "noopener");
-      return;
-    }
-    yt.getPlayerState() === YT.PlayerState.PLAYING ? yt.pauseVideo() : yt.playVideo();
+  // Om YouTube inte laddar alls (t.ex. blockerat) – fastna inte i introt.
+  setTimeout(() => { if (!introPlayer?.getPlayerState) finishIntro(); }, 8000);
+
+  // Första klicket var som helst låser upp ljudet om webbläsaren blockerade det.
+  document.addEventListener("pointerdown", () => {
+    if (!autoMuted) return;
+    autoMuted = false;
+    introSoundBtn.hidden = true;
+    if (!introDone) introPlayer?.unMute?.();
+    song?.unMute?.();
+    setTimeout(setMuteUi, 200);
   });
+
+  // Förlopp för låten
+  setInterval(() => {
+    if (!songReady) return;
+    const t = song.getCurrentTime() || 0;
+    const d = song.getDuration() || SONG_SECONDS;
+    $("#song-progress").style.width = `${(t / d) * 100}%`;
+    $("#song-time").textContent = fmtTime(t);
+  }, 500);
+
+  function toggleSong() {
+    if (!songReady) return;
+    if (playing(song)) song.pauseVideo();
+    else { song.unMute(); song.playVideo(); }
+    setTimeout(setMuteUi, 200);
+  }
+
+  introSoundBtn.addEventListener("click", () => { introSoundBtn.hidden = true; });
+  $("#intro-skip").addEventListener("click", finishIntro);
+  $("#replay-intro").addEventListener("click", showIntro);
+  musicBtn.addEventListener("click", toggleSong);
+  $("#song-toggle").addEventListener("click", toggleSong);
+  $("#song-mute").addEventListener("click", () => {
+    if (!songReady) return;
+    song.isMuted() ? song.unMute() : song.mute();
+    setTimeout(setMuteUi, 150);
+  });
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && !introDone) finishIntro(); });
 
   /* ================= Interaktion ================= */
   function toast(msg) {
@@ -280,12 +409,13 @@
   }
 
   const CHEERS = [
-    "All I want for Christmas is… en poäng till! 🎁",
-    "Visseltonen sitter! 🎤",
-    "Mariah är stolt över dig 💖",
-    "Julkänslan stiger! 📈",
-    "Ho ho ho, +1! 🎅",
-    "Bjällrorna klingar för dig 🔔",
+    "Aj då! Mariah fick dig igen 😱",
+    "All I want for Christmas is… att slippa den 🙈",
+    "Ännu en lyssning, motståndaren jublar 🎉",
+    "Visseltonen hann ifatt dig 🎤",
+    "Ho ho ho… nej! 🎅",
+    "Bjällrorna har talat 🔔",
+    "Det går inte att fly från Mariah ❄️",
   ];
 
   async function onHit(e) {
