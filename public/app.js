@@ -96,6 +96,7 @@
     renderFact();
     renderLog();
     renderExtras(prev);
+    detectProphecies(Boolean(prev));
   }
 
   function renderStats() {
@@ -195,7 +196,9 @@
       li.style.setProperty("--lc", PLAYER_COLOR[e.p]);
       const who = document.createElement("span");
       const place = PLACES[e.pl];
-      who.textContent = place ? `${place.emoji} ${names[e.p]} hörde den ${place.phrase}` : `🎶 ${names[e.p]} hörde den`;
+      who.textContent = (place ? `${place.emoji} ${names[e.p]} hörde den ${place.phrase}` : `🎶 ${names[e.p]} hörde den`)
+        + (e.prophecy ? " · 🔮 profetian slog in!" : "");
+      li.classList.toggle("prophecy-hit", Boolean(e.prophecy));
       const when = document.createElement("time");
       when.dateTime = new Date(e.t).toISOString();
       when.textContent = fmt.format(new Date(e.t));
@@ -475,17 +478,32 @@
   // Mariah kikar upp i hörnet med en pratbubbla
   const MARIAH_IMGS = ["/mariah.webp", "/mariah-sleigh.webp", "/mariah-arms.webp", "/mariah-gifts.jpg", "/mariah-whistle.jpg"];
 
-  function peek(msg, ms = 2800, variant = Math.floor(Math.random() * MARIAH_IMGS.length)) {
+  function peek(msg, ms = 2800, variant = Math.floor(Math.random() * MARIAH_IMGS.length), opts = {}) {
     const el = $("#peek");
     const img = $("#peek-img");
     img.src = MARIAH_IMGS[variant];
     img.dataset.v = String(variant);
-    $(".peek-bubble", el).textContent = dahling(msg);
+    $(".peek-text", el).textContent = dahling(msg);
+    $(".peek-places", el).hidden = !opts.places;
+    el.classList.toggle("choosing", Boolean(opts.places));
     el.classList.remove("show");
     void el.offsetWidth;
     el.classList.add("show");
+    setPeekTimer(ms);
+  }
+
+  // Byt bara texten (Mariah står kvar) och stäng av platsknapparna
+  function peekSay(msg, ms = 2600) {
+    const el = $("#peek");
+    $(".peek-text", el).textContent = dahling(msg);
+    $(".peek-places", el).hidden = true;
+    el.classList.remove("choosing");
+    setPeekTimer(ms);
+  }
+
+  function setPeekTimer(ms) {
     clearTimeout(peek.timer);
-    peek.timer = setTimeout(() => el.classList.remove("show"), ms);
+    peek.timer = setTimeout(() => $("#peek").classList.remove("show", "choosing"), ms);
   }
 
   function toast(msg) {
@@ -559,28 +577,48 @@
   }
   $("#lead").addEventListener("click", closeLead);
 
-  // Steg 1: fråga var man hörde den
+  // Klick på "Jag hörde den!": registreras direkt och Mariah poppar upp på en gång.
+  // Platsen väljs (frivilligt) i hennes pratbubbla, utan att något blockerar sidan.
+  let pendingAdd = null; // väntande registrering, så platsen inte hamnar på fel lyssning
+  let placeFor = null; // spelaren Mariah just frågar om plats
+
   function onHit(e) {
     const player = e.currentTarget.dataset.hit;
     if (busy) return;
-    openPlacePicker(player, e.currentTarget.getBoundingClientRect());
-  }
-
-  // Steg 2: registrera lyssningen med plats
-  async function registerHit(player, place, rect) {
-    if (busy) return;
     busy = true;
+    const rect = e.currentTarget.getBoundingClientRect();
     const x = rect.left + rect.width / 2;
     window.XmasFx.burst(x, rect.top, PLAYER_COLOR[player]);
-    window.XmasFx.floatText(x, rect.top, `+1 ${PLACES[place]?.emoji ?? "🎶"}`);
+    window.XmasFx.floatText(x, rect.top, "+1 🎶");
     window.XmasAudio.whistle();
+
+    placeFor = player;
+    const cheer = CHEERS[Math.floor(Math.random() * CHEERS.length)].replace("{name}", state.names[player]);
+    peek(`${cheer} Var hörde du mig?`, 12000, undefined, { places: true });
+
+    pendingAdd = api({ action: "add", player })
+      .then((data) => { render(data); return true; })
+      .catch((err) => {
+        placeFor = null;
+        peekSay(`⚠️ ${err.message}`, 3000);
+        return false;
+      })
+      .finally(() => { busy = false; });
+  }
+
+  async function choosePlace(key) {
+    const player = placeFor;
+    if (!player) return;
+    placeFor = null;
+    const pl = PLACES[key];
+    const fulfilled = window.mariahProphecy(state.today, player).place === key;
+    peekSay(fulfilled ? "🔮 Vänta lite… det här har jag sett förut…" : `${pl.emoji} ${pl.label.split(" /")[0]}! Jag visste det 😘`, fulfilled ? 1800 : 2400);
+    if (!(await pendingAdd)) return;
+    if (fulfilled) lastLocalProphecy = { player, at: Date.now() };
     try {
-      render(await api({ action: "add", player, place }));
-      peek(CHEERS[Math.floor(Math.random() * CHEERS.length)].replace("{name}", state.names[player]));
+      render(await api({ action: "setplace", player, place: key, prophecy: fulfilled }));
     } catch (err) {
       toast(`⚠️ ${err.message}`);
-    } finally {
-      busy = false;
     }
   }
 
@@ -622,36 +660,15 @@
     butik: { label: "Butik / galleria", emoji: "🏬", phrase: "i en butik" },
     annat: { label: "Någon annanstans", emoji: "❓", phrase: "någonstans" },
   };
-  const picker = $("#place-picker");
-  let pendingHit = null;
-
   for (const [key, pl] of Object.entries(PLACES)) {
     const b = document.createElement("button");
-    b.className = "place";
-    b.innerHTML = '<span class="place-emoji"></span><span class="place-label"></span>';
-    $(".place-emoji", b).textContent = pl.emoji;
-    $(".place-label", b).textContent = pl.label;
-    b.addEventListener("click", () => {
-      const hit = pendingHit;
-      closePlacePicker();
-      if (hit) registerHit(hit.player, key, hit.rect);
-    });
-    $("#place-grid").appendChild(b);
+    b.className = "peek-place";
+    b.textContent = pl.emoji;
+    b.title = pl.label;
+    b.setAttribute("aria-label", pl.label);
+    b.addEventListener("click", () => choosePlace(key));
+    $(".peek-places").appendChild(b);
   }
-
-  function openPlacePicker(player, rect) {
-    pendingHit = { player, rect };
-    $("#place-name").textContent = state.names[player];
-    picker.style.setProperty("--pc", PLAYER_COLOR[player]);
-    picker.hidden = false;
-    $(".place", picker)?.focus();
-  }
-  function closePlacePicker() {
-    picker.hidden = true;
-    pendingHit = null;
-  }
-  $("#place-cancel").addEventListener("click", closePlacePicker);
-  picker.addEventListener("click", (e) => { if (e.target === picker) closePlacePicker(); });
 
   // Farligaste platserna (båda spelarna tillsammans)
   function renderPlaces() {
@@ -672,10 +689,75 @@
     }
   }
 
+  /* ================= Profetian slår in! ================= */
+  const seenProphecies = new Set();
+  let lastLocalProphecy = null;
+  const prophecyEl = $("#prophecy-event");
+
+  // Varje lyssning med prophecy-flagga triggar händelsen en gång per enhet.
+  // Vid första laddningen markeras gamla som sedda utan att något händer.
+  function detectProphecies(live) {
+    for (const e of state.log ?? []) {
+      if (!e.prophecy) continue;
+      const id = `${e.p}:${e.t}`;
+      if (seenProphecies.has(id)) continue;
+      seenProphecies.add(id);
+      if (!live) continue;
+      const own = lastLocalProphecy?.player === e.p && Date.now() - lastLocalProphecy.at < 20000;
+      prophecyEvent(e.p, e.pl, own);
+    }
+  }
+
+  function prophecyEvent(player, placeKey, own) {
+    const name = state.names[player];
+    const place = PLACES[placeKey];
+    const prophecy = window.mariahProphecy(state.today, player);
+    $(".pe-title", prophecyEl).textContent = own ? `${name}, Mariah såg det komma!` : `${name}s profetia slog in!`;
+    $(".pe-quote", prophecyEl).textContent = `”${prophecy.text}”`;
+    $(".pe-sub", prophecyEl).textContent = `${name} hörde låten ${place?.phrase ?? "precis där"}. Mariah har aldrig fel 💅`;
+
+    prophecyEl.hidden = false;
+    prophecyEl.classList.remove("closing");
+    document.body.classList.add("prophecy-mode");
+
+    // Ljud: visseltoner som stiger + klockspel
+    window.XmasAudio.whistle();
+    setTimeout(() => window.XmasAudio.ding(), 500);
+    setTimeout(() => window.XmasAudio.whistle(), 1100);
+    setTimeout(() => window.XmasAudio.ding(), 1700);
+    setTimeout(() => window.XmasAudio.whistle(), 2300);
+
+    // Konfettiregn, fjärilsstorm
+    const colors = ["#f7c948", "#ff7ad9", "#ffffff", "#8e2de2"];
+    for (let i = 0; i < 14; i++) {
+      setTimeout(() => window.XmasFx.burst(Math.random() * innerWidth, innerHeight * (0.1 + Math.random() * 0.5), colors[i % colors.length]), i * 280);
+    }
+    for (let i = 0; i < 24; i++) setTimeout(() => window.XmasFx.butterfly(), i * 120);
+
+    clearTimeout(prophecyEvent.timer);
+    prophecyEvent.timer = setTimeout(closeProphecyEvent, 8000);
+  }
+
+  function closeProphecyEvent() {
+    if (prophecyEl.hidden) return;
+    clearTimeout(prophecyEvent.timer);
+    prophecyEl.classList.add("closing");
+    setTimeout(() => {
+      prophecyEl.hidden = true;
+      prophecyEl.classList.remove("closing");
+      document.body.classList.remove("prophecy-mode");
+    }, 500);
+  }
+  prophecyEl.addEventListener("click", closeProphecyEvent);
+
   /* ================= 8. Dagens Mariah-dom ================= */
   function renderProphecies() {
     for (const p of ["p1", "p2"]) {
-      $(`[data-prophecy="${p}"]`).textContent = `🔮 ${window.mariahProphecy(state.today, p)}`;
+      const { text, place } = window.mariahProphecy(state.today, p);
+      const el = $(`[data-prophecy="${p}"]`);
+      el.textContent = `🔮 ${text}`;
+      el.classList.toggle("can-come-true", Boolean(place));
+      el.title = place ? "Dagens Mariah-dom. Hör du låten på just den platsen slår profetian in!" : "Dagens Mariah-dom";
     }
   }
 
@@ -962,7 +1044,10 @@
   try { mariahMode = localStorage.getItem(MODE_KEY) === "1"; } catch {}
 
   function dahling(text) {
-    return mariahMode && text && !/dahling/i.test(text) ? `${text}, dahling 💋` : text;
+    if (!mariahMode || !text || /dahling/i.test(text)) return text;
+    // "…var hörde du mig?" → "…var hörde du mig, dahling? 💋"
+    const m = text.match(/^(.*?)([?!.…])$/s);
+    return m ? `${m[1]}, dahling${m[2]} 💋` : `${text}, dahling 💋`;
   }
 
   function applyMariahMode() {
@@ -1009,8 +1094,8 @@
 
   addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
-    if (!picker.hidden) closePlacePicker();
     if (!whistleSheet.hidden) closeWhistle();
+    closeProphecyEvent();
     if (!notifySheet.hidden) notifySheet.hidden = true;
     if (!crownEl.hidden) crownEl.hidden = true;
   });

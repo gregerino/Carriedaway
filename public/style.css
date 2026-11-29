@@ -666,7 +666,7 @@ h2 small {
   position: fixed;
   right: 22px;
   bottom: 0;
-  z-index: 65;
+  z-index: 91; /* ovanför ledarfirandet, så platsknapparna alltid går att trycka på */
   width: 190px;
   pointer-events: none;
   transform: translateY(115%);
@@ -852,7 +852,8 @@ h2 small {
   h2 { font-size: 22px; }
   h2 small { font-size: 11px; }
 
-  .top { display: grid; grid-template-columns: 1fr auto auto; gap: 8px 10px; }
+  .top { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .top .status { flex-basis: 100%; }
   .brand { grid-column: 1 / -1; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
   .title { font-size: 52px; }
   .tagline { font-size: 13px; }
@@ -1239,6 +1240,119 @@ body.mariah-mode {
 .notify-btn[hidden] { display: none; }
 .notify-ios { margin: 14px 0 0; padding: 10px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45; text-align: left; background: rgba(255, 122, 217, 0.12); border: 1px dashed rgba(255, 122, 217, 0.45); }
 .notify-ios[hidden] { display: none; }
+
+/* ================= Mariah frågar var (platsknappar i bubblan) ================= */
+.peek-text { margin: 0; }
+.peek.choosing .peek-bubble { pointer-events: auto; max-width: 250px; }
+.peek-places { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-top: 8px; }
+.peek-places[hidden] { display: none; }
+.peek-place {
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 2px solid rgba(12, 26, 46, 0.12);
+  border-radius: 50%;
+  font-size: 19px;
+  line-height: 1;
+  background: #fff;
+  cursor: pointer;
+  transition: transform 0.15s, border-color 0.15s, background 0.15s;
+}
+.peek-place:hover, .peek-place:focus-visible { transform: scale(1.18); border-color: var(--gold); background: var(--gold-soft); }
+
+/* Domar som kan slå in får en liten måltavla */
+.prophecy.can-come-true::after { content: " 🎯"; font-style: normal; }
+
+/* Loggrad för en profetia som slog in */
+.log li.prophecy-hit { background: linear-gradient(90deg, rgba(142, 45, 226, 0.35), rgba(247, 201, 72, 0.25)); border-left-color: var(--gold); font-weight: 700; }
+
+/* ================= Profetian slår in! ================= */
+.prophecy-event {
+  position: fixed;
+  inset: 0;
+  z-index: 96;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px;
+  overflow: hidden;
+  text-align: center;
+  cursor: pointer;
+  background: radial-gradient(circle at 50% 40%, rgba(247, 201, 72, 0.55), rgba(142, 45, 226, 0.75) 40%, rgba(6, 12, 24, 0.95) 75%);
+  animation: fadeIn 0.4s ease-out, peSky 1.6s ease-in-out infinite alternate;
+}
+.prophecy-event[hidden] { display: none; }
+.prophecy-event.closing { animation: fadeOut 0.5s ease-in forwards; }
+@keyframes peSky { to { filter: hue-rotate(40deg) brightness(1.15); } }
+
+.pe-rays {
+  position: absolute;
+  inset: -50%;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 232, 163, 0.18) 0 8deg, transparent 8deg 20deg);
+  animation: spin 14s linear infinite;
+  pointer-events: none;
+}
+
+.pe-stage { position: relative; width: 300px; height: 300px; flex-shrink: 0; }
+.pe-orbit { position: absolute; inset: 0; animation: spin 7s linear infinite; }
+.pe-orbit img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 82px;
+  height: 82px;
+  margin: -41px 0 0 -41px;
+  object-fit: cover;
+  object-position: 50% 20%;
+  border-radius: 50%;
+  border: 3px solid var(--gold);
+  box-shadow: 0 0 24px rgba(247, 201, 72, 0.9);
+  transform: rotate(calc(var(--i) * 72deg)) translateY(-118px) rotate(calc(var(--i) * -72deg));
+  animation: peFace 0.9s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * 0.15s);
+}
+@keyframes peFace { to { box-shadow: 0 0 40px rgba(255, 122, 217, 1); border-color: #ff7ad9; } }
+.pe-ball {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  font-size: 110px;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 0 30px rgba(170, 120, 255, 1)) drop-shadow(0 0 60px rgba(247, 201, 72, 0.8));
+  animation: peBall 1.2s cubic-bezier(0.34, 1.56, 0.64, 1), peBallPulse 1s ease-in-out 1.2s infinite alternate;
+}
+@keyframes peBall { from { transform: translate(-50%, -50%) scale(0) rotate(-360deg); } }
+@keyframes peBallPulse { to { transform: translate(-50%, -50%) scale(1.15); } }
+
+.pe-text { position: relative; max-width: 560px; animation: leadPop 0.8s 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.pe-kicker { margin: 0; font-size: 14px; font-weight: 900; letter-spacing: 0.25em; text-transform: uppercase; color: var(--gold); text-shadow: 0 0 12px rgba(247, 201, 72, 0.9); }
+.pe-title { margin: 4px 0; font: 700 clamp(36px, 7vw, 60px)/1.05 "Mountains of Christmas", cursive; color: var(--snow); text-shadow: 0 4px 0 #4a1170, 0 0 30px rgba(255, 122, 217, 0.9); }
+.pe-quote { margin: 8px auto; padding: 10px 16px; border-radius: 14px; font-size: 17px; font-style: italic; font-weight: 700; color: var(--night); background: rgba(255, 255, 255, 0.92); box-shadow: 0 0 30px rgba(247, 201, 72, 0.6); }
+.pe-sub { margin: 6px 0 0; font-weight: 700; font-size: 16px; }
+.pe-hint { margin: 10px 0 0; font-size: 12px; opacity: 0.7; }
+
+/* Hela sidan skakar och skiftar färg */
+body.prophecy-mode .app { animation: quake 0.12s ease-in-out 12, disco 2.4s linear infinite; }
+@keyframes quake {
+  0%, 100% { transform: translate(0, 0) rotate(0); }
+  25% { transform: translate(-6px, 3px) rotate(-0.6deg); }
+  75% { transform: translate(6px, -3px) rotate(0.6deg); }
+}
+@keyframes disco { to { filter: hue-rotate(360deg) saturate(1.6); } }
+
+@media (max-width: 640px) {
+  .peek.choosing .peek-bubble { max-width: 210px; }
+  .peek-places { gap: 4px; }
+  .peek-place { font-size: 16px; }
+  .pe-stage { width: 220px; height: 220px; }
+  .pe-orbit img { width: 60px; height: 60px; margin: -30px 0 0 -30px; transform: rotate(calc(var(--i) * 72deg)) translateY(-86px) rotate(calc(var(--i) * -72deg)); }
+  .pe-ball { font-size: 76px; }
+  .pe-quote { font-size: 14px; }
+  .pe-sub { font-size: 14px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

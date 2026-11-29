@@ -10,6 +10,7 @@ const PLACE_TEXT = {
   fest: "på en fest 🎉", bil: "i bilen 🚗", tv: "på TV 📺", butik: "i en butik 🏬", annat: "någonstans ❓",
 };
 const MAX_WHISTLE_MS = 120_000;
+const SETPLACE_WINDOW_MS = 30 * 60 * 1000; // platsen kan väljas/ändras i 30 min efter lyssningen
 
 /** Dagens datum i svensk tid som { year, month, day, iso }. */
 // MARIAHTON_FAKE_DATE (t.ex. 2026-12-05T12:00:00+01:00) låter en testa ett visst datum lokalt.
@@ -87,7 +88,7 @@ async function notifyOpponent(player, place, state) {
     await Promise.race([
       sendToPlayer(other, {
         title: `🎶 ${names[player]} hörde den!`,
-        body: `${names[player]} hörde låten ${PLACE_TEXT[place] ?? ""}. ${standing}. ${lead}`,
+        body: `${names[player]} hörde låten${place ? ` ${PLACE_TEXT[place]}` : ""}! ${standing}. ${lead}`,
         tag: "mariahton-hit",
       }),
       new Promise((r) => setTimeout(r, 4000)),
@@ -113,7 +114,7 @@ export default async function handler(req, res) {
       return res.status(405).json({ error: "Metoden stöds inte" });
     }
 
-    const { action, player, name, place, ms } = req.body ?? {};
+    const { action, player, name, place, ms, prophecy } = req.body ?? {};
     if (!PLAYERS.includes(player)) {
       return res.status(400).json({ error: "Okänd spelare" });
     }
@@ -142,18 +143,37 @@ export default async function handler(req, res) {
     }
 
     if (action === "add") {
-      const pl = PLACES.includes(place) ? place : "annat";
-      const entry = JSON.stringify({ p: player, t: Date.now(), d: today.iso, pl });
-      await Promise.all([
+      const pl = PLACES.includes(place) ? place : null;
+      const entry = JSON.stringify({ p: player, t: Date.now(), d: today.iso, ...(pl ? { pl } : {}) });
+      const ops = [
         redis.hincrby(k.counts, player, 1),
         redis.hincrby(k.days, `${player}:${today.iso}`, 1),
-        redis.hincrby(k.places, `${player}:${pl}`, 1),
         redis.lpush(k.log, entry),
-      ]);
+      ];
+      if (pl) ops.push(redis.hincrby(k.places, `${player}:${pl}`, 1));
+      await Promise.all(ops);
       await redis.ltrim(k.log, 0, 199);
       const state = await readState(comp, today);
       await notifyOpponent(player, pl, state);
       return res.status(200).json(state);
+    }
+
+    if (action === "setplace") {
+      if (!PLACES.includes(place)) return res.status(400).json({ error: "Okänd plats" });
+      const recent = await redis.lrange(k.log, 0, 199);
+      const idx = recent.findIndex((e) => parse(e).p === player);
+      if (idx < 0) return res.status(409).json({ error: "Ingen lyssning att sätta plats på" });
+      const entry = parse(recent[idx]);
+      if (Date.now() - entry.t > SETPLACE_WINDOW_MS) return res.status(409).json({ error: "För sent att ändra platsen" });
+      // prophecy = platsen matchade spelarens Mariah-dom för dagen (räknas ut i webbläsaren)
+      const updated = { ...entry, pl: place, prophecy: Boolean(prophecy) };
+      const ops = [redis.lset(k.log, idx, JSON.stringify(updated))];
+      if (entry.pl !== place) {
+        if (entry.pl) ops.push(redis.hincrby(k.places, `${player}:${entry.pl}`, -1));
+        ops.push(redis.hincrby(k.places, `${player}:${place}`, 1));
+      }
+      await Promise.all(ops);
+      return res.status(200).json(await readState(comp, today));
     }
 
     if (action === "undo") {

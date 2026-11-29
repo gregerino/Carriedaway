@@ -174,7 +174,10 @@
 
   <!-- Mariah kikar fram när någon hört låten -->
   <div id="peek" class="peek" aria-live="polite">
-    <p class="peek-bubble"></p>
+    <div class="peek-bubble">
+      <p class="peek-text"></p>
+      <div class="peek-places" role="group" aria-label="Var hörde du den?" hidden></div>
+    </div>
     <img id="peek-img" src="/mariah.webp" alt="Mariah Carey i röd paljettklänning framför en julkrans" />
   </div>
 
@@ -191,13 +194,25 @@
   </div>
 
 
-  <!-- 1. Var hörde du den? -->
-  <div id="place-picker" class="sheet" role="dialog" aria-modal="true" aria-labelledby="place-title" hidden>
-    <div class="sheet-card">
-      <p class="sheet-kicker">🎶 Mariah fick dig!</p>
-      <h3 id="place-title">Var hörde du den, <span id="place-name"></span>?</h3>
-      <div id="place-grid" class="place-grid"></div>
-      <button id="place-cancel" class="sheet-cancel">Avbryt, jag klickade fel</button>
+  <!-- Profetian slår in! -->
+  <div id="prophecy-event" class="prophecy-event" role="alert" hidden>
+    <div class="pe-rays" aria-hidden="true"></div>
+    <div class="pe-stage">
+      <div class="pe-orbit" aria-hidden="true">
+        <img src="/mariah.webp" alt="" style="--i:0" />
+        <img src="/mariah-sleigh.webp" alt="" style="--i:1" />
+        <img src="/mariah-arms.webp" alt="" style="--i:2" />
+        <img src="/mariah-gifts.jpg" alt="" style="--i:3" />
+        <img src="/mariah-whistle.jpg" alt="" style="--i:4" />
+      </div>
+      <div class="pe-ball" aria-hidden="true">🔮</div>
+    </div>
+    <div class="pe-text">
+      <p class="pe-kicker">🔮 Profetian slog in! 🔮</p>
+      <h3 class="pe-title"></h3>
+      <p class="pe-quote"></p>
+      <p class="pe-sub"></p>
+      <p class="pe-hint">Tryck för att stänga</p>
     </div>
   </div>
 
