@@ -48,7 +48,7 @@
   const confettiCanvas = document.getElementById("confetti");
   const cctx = confettiCanvas.getContext("2d");
   let pieces = [];
-  const shapes = ["❄", "★", "🎄", "🎁", "🎶", "✨", "🔔"];
+  const shapes = ["❄", "★", "🎄", "🎁", "🎶", "✨", "🔔", "🦋", "🦋", "💋"];
 
   function burst(x, y, color) {
     if (reduced) return;
@@ -131,5 +131,20 @@
     el.addEventListener("animationend", () => el.remove());
   }
 
-  window.XmasFx = { burst, floatText };
+  /* ---------- Fjärilar – Mariahs signatur ---------- */
+  function butterfly() {
+    if (reduced || document.hidden) return;
+    const el = document.createElement("div");
+    el.className = "butterfly";
+    el.innerHTML = "<span>🦋</span>";
+    el.style.top = `${10 + Math.random() * 70}vh`;
+    el.style.setProperty("--dur", `${11 + Math.random() * 7}s`);
+    document.body.appendChild(el);
+    el.addEventListener("animationend", (e) => { if (e.animationName === "fly") el.remove(); });
+  }
+  (function scheduleButterfly() {
+    setTimeout(() => { butterfly(); scheduleButterfly(); }, 7000 + Math.random() * 9000);
+  })();
+
+  window.XmasFx = { burst, floatText, butterfly };
 })();

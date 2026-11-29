@@ -77,6 +77,8 @@
 
     // Ledare + dragkamp
     const [a, b] = [counts.p1, counts.p2];
+    const leader = leaderOf(counts);
+    if (prev && leader && leader !== leaderOf(prev.counts)) celebrateLead(leader);
     $('.player[data-player="p1"]').classList.toggle("leading", a < b);
     $('.player[data-player="p2"]').classList.toggle("leading", b < a);
     // Minst lyssningar leder, så dragkampen drar mot den som hört låten minst
@@ -344,7 +346,22 @@
     introPlayer?.pauseVideo?.();
     introEl.classList.add("closing");
     setTimeout(() => { introEl.hidden = true; }, 800);
-    setTimeout(() => peek("It's tiiime! 🎄 Välkommen till Mariahton!", 3400), 900);
+    setTimeout(() => peek("It's tiiime! 🎄 Välkommen till Mariahton!", 3400, 2), 900);
+    try { localStorage.setItem(INTRO_KEY, stockholmDate()); } catch {}
+    startSong();
+  }
+
+  // Introt visas bara en gång per dag (svensk tid). 🎬-knappen visar det igen.
+  const INTRO_KEY = "mariahton:intro-seen";
+  function stockholmDate() {
+    return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm" }).format(new Date());
+  }
+  let introSeenToday = false;
+  try { introSeenToday = localStorage.getItem(INTRO_KEY) === stockholmDate(); } catch {}
+  if (introSeenToday) {
+    introDone = true;
+    introEl.hidden = true;
+    setTimeout(() => peek("Välkommen tillbaka, dahling! 💋", 3200), 700);
     startSong();
   }
 
@@ -451,8 +468,13 @@
 
   /* ================= Interaktion ================= */
   // Mariah kikar upp i hörnet med en pratbubbla
-  function peek(msg, ms = 2800) {
+  const MARIAH_IMGS = ["/mariah.webp", "/mariah-sleigh.webp", "/mariah-arms.webp"];
+
+  function peek(msg, ms = 2800, variant = Math.floor(Math.random() * MARIAH_IMGS.length)) {
     const el = $("#peek");
+    const img = $("#peek-img");
+    img.src = MARIAH_IMGS[variant];
+    img.dataset.v = String(variant);
     $(".peek-bubble", el).textContent = msg;
     el.classList.remove("show");
     void el.offsetWidth;
@@ -478,7 +500,57 @@
     "Ho ho ho… nej! 🎅",
     "Bjällrorna har talat 🔔",
     "Du kan inte fly från mig, {name} ❄️",
+    "Dahling, du hörde mig igen 💋",
+    "Fjärilarna såg allt 🦋",
   ];
+
+  const QUOTES = [
+    "Dahling! 💋",
+    "It's tiiime! 🎄",
+    "I don't know her 💅",
+    "Julen är min, dahling 👑",
+    "Butterflies forever 🦋",
+    "Vem behöver mistel när man har mig? 💖",
+    "Lyssna minst, vinn mest 😘",
+    "Min visselton når hela vägen till Sverige 🎤",
+  ];
+
+  // Fotoväggen: klicka på en bild så kikar just den Mariah fram
+  $$(".polaroid").forEach((b) => b.addEventListener("click", () => {
+    b.classList.remove("pop");
+    void b.offsetWidth;
+    b.classList.add("pop");
+    const r = b.getBoundingClientRect();
+    window.XmasFx.burst(r.left + r.width / 2, r.top + r.height / 2, "#ff7ad9");
+    window.XmasAudio.ding();
+    peek(QUOTES[Math.floor(Math.random() * QUOTES.length)], 3000, Number(b.dataset.mariah));
+  }));
+
+  /* ================= Ledarfirande ================= */
+  const leaderOf = (c) => (c.p1 < c.p2 ? "p1" : c.p2 < c.p1 ? "p2" : null);
+
+  function celebrateLead(p) {
+    const el = $("#lead");
+    const other = p === "p1" ? "p2" : "p1";
+    $(".lead-name", el).textContent = `${state.names[p]} leder!`;
+    $(".lead-sub", el).textContent =
+      `${state.names[other]} har hört låten för mycket 🙈 · ${state.counts[p]} mot ${state.counts[other]}`;
+    el.hidden = false;
+    el.classList.remove("closing");
+    window.XmasAudio.whistle();
+    window.XmasFx.burst(innerWidth / 2, innerHeight / 2, "#ff7ad9");
+    for (let i = 0; i < 3; i++) setTimeout(() => window.XmasFx.butterfly(), i * 250);
+    clearTimeout(celebrateLead.timer);
+    celebrateLead.timer = setTimeout(closeLead, 3800);
+  }
+
+  function closeLead() {
+    const el = $("#lead");
+    if (el.hidden) return;
+    el.classList.add("closing");
+    setTimeout(() => { el.hidden = true; el.classList.remove("closing"); }, 400);
+  }
+  $("#lead").addEventListener("click", closeLead);
 
   async function onHit(e) {
     const player = e.currentTarget.dataset.hit;

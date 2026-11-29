@@ -12,6 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/style.css" />
   <link rel="preload" href="/mariah.webp" as="image" type="image/webp" />
+  <link rel="preload" href="/mariah-arms.webp" as="image" type="image/webp" />
 </head>
 <body>
   <canvas id="snow" aria-hidden="true"></canvas>
@@ -39,7 +40,7 @@
         <h1 class="title" aria-label="Mariahton">
           <span>M</span><span>a</span><span>r</span><span>i</span><span>a</span><span>h</span><span>t</span><span>o</span><span>n</span>
         </h1>
-        <p class="tagline">Den som hör <em>All I Want for Christmas Is You</em> minst gånger 1–24 december vinner!</p>
+        <p class="tagline">🦋 Den som hör <em>All I Want for Christmas Is You</em> minst gånger 1–24 december vinner!</p>
       </div>
       <p id="status" class="status">Laddar tävlingen…</p>
       <button id="music" class="music" aria-pressed="false">
@@ -124,6 +125,24 @@
       <div class="stat"><span class="stat-value" id="st-pace">0</span><span class="stat-label">snitt/dag</span></div>
     </section>
 
+    <section class="panel photowall" aria-label="Mariahs fotovägg">
+      <h2>Mariahs fotovägg <small>Klicka på en bild 💋</small></h2>
+      <div class="polaroids">
+        <button class="polaroid" data-mariah="0" style="--tilt:-6deg">
+          <img src="/mariah.webp" alt="Mariah i röd paljettklänning vid julkransen" loading="lazy" />
+          <span>Julens drottning 👑</span>
+        </button>
+        <button class="polaroid" data-mariah="1" style="--tilt:3deg">
+          <img src="/mariah-sleigh.webp" alt="Mariah framför sin röda släde" loading="lazy" />
+          <span>Slädfärd 🛷</span>
+        </button>
+        <button class="polaroid" data-mariah="2" style="--tilt:-2deg">
+          <img src="/mariah-arms.webp" alt="Mariah i tomteklänning med armarna utsträckta" loading="lazy" />
+          <span>It's time! 🎄</span>
+        </button>
+      </div>
+    </section>
+
     <section class="panel log-wrap">
       <h2>Senaste lyssningarna</h2>
       <ul id="log" class="log"><li class="log-empty">Inga lyssningar ännu ❄️</li></ul>
@@ -136,7 +155,19 @@
   <!-- Mariah kikar fram när någon hört låten -->
   <div id="peek" class="peek" aria-live="polite">
     <p class="peek-bubble"></p>
-    <img src="/mariah.webp" alt="Mariah Carey i röd paljettklänning framför en julkrans" />
+    <img id="peek-img" src="/mariah.webp" alt="Mariah Carey i röd paljettklänning framför en julkrans" />
+  </div>
+
+  <!-- Firande när ledningen byter ägare -->
+  <div id="lead" class="lead" role="status" aria-live="assertive" hidden>
+    <div class="lead-card">
+      <img src="/mariah-arms.webp" alt="Mariah jublar med armarna utsträckta" />
+      <div class="lead-text">
+        <p class="lead-kicker">🦋 Ny ledare! 🦋</p>
+        <p class="lead-name"></p>
+        <p class="lead-sub"></p>
+      </div>
+    </div>
   </div>
 
   <script src="/audio.js"></script>
